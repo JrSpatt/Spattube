@@ -1,0 +1,7 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Spattube.UI.MiniWindow"
+        Title="Spattube" Icon="/Assets/icon.png" Width="420" SizeToContent="Height" CanResize="False"
+        SystemDecorations="Full" Topmost="True" ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen">
+</Window>

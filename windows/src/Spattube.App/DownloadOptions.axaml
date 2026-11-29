@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Spattube.UI.DownloadOptions"
+>
+  <Border Background="#23252B" CornerRadius="16" BorderBrush="#42454D" BorderThickness="1" Padding="14">
+    <StackPanel Spacing="10">
+      <Grid ColumnDefinitions="120,*">
+        <Border Width="120" Height="68" CornerRadius="4" Background="#33FFFFFF" ClipToBounds="True">
+          <Image Name="Thumb" Stretch="UniformToFill" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="3">
+          <TextBlock Name="TitleText" Text="Yükleniyor…" TextWrapping="Wrap" MaxLines="3" FontWeight="SemiBold" />
+          <TextBlock Name="SubText" Opacity="0.6" FontSize="12" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+
+      <ProgressBar Name="Busy" IsIndeterminate="True" />
+
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <RadioButton Name="RbVideo" Content="Video" GroupName="mode" IsChecked="True" IsCheckedChanged="Mode_Changed" />
+        <RadioButton Name="RbAudio" Content="Ses" GroupName="mode" IsCheckedChanged="Mode_Changed" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,*">
+        <ComboBox Name="CbQuality" HorizontalAlignment="Stretch" Margin="0,0,5,0" />
+        <ComboBox Name="CbExt" Grid.Column="1" HorizontalAlignment="Stretch" Margin="5,0,0,0" />
+      </Grid>
+
+      <TextBlock Name="ErrText" Foreground="#FF8080" TextWrapping="Wrap" IsVisible="False" FontSize="12" />
+      <CheckBox Name="ChkSkip" Content="Bir daha sorma, son ayarla hemen indir" />
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Kapat" Click="Close_Click" />
+        <Button Name="BtnDl" Content="İndir" Classes="accent" IsEnabled="False" Click="Download_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

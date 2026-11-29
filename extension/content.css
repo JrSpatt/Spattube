@@ -1,0 +1,14 @@
+#spattube-widget {
+  position: absolute; z-index: 55; display: flex; align-items: center;
+  padding: 2px 5px; border: 1px solid rgba(255,255,255,.28); border-radius: 24px;
+  background: rgba(37,38,46,.64); backdrop-filter: blur(12px);
+}
+#spattube-widget[data-corner^="top"] { top: 12px; }
+#spattube-widget[data-corner^="bottom"] { bottom: 54px; }
+#spattube-widget[data-corner$="left"] { left: 12px; }
+#spattube-widget[data-corner$="right"] { right: 12px; }
+#spattube-widget button {
+  background: transparent; color: white; border: 0; border-radius: 20px;
+  padding: 7px 8px; font: 500 13px/1.2 system-ui,sans-serif; cursor: pointer;
+}
+#spattube-widget button:hover, #spattube-widget button:focus-visible { background: rgba(255,255,255,.16); }

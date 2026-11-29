@@ -1,0 +1,18 @@
+# Android
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.keystore
+*.jks
+captures/
+# .NET
+bin/
+obj/
+dist/
+*.user
+.vs/
+# Diğer
+*.log
+.DS_Store
