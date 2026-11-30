@@ -57,7 +57,6 @@ class App : Application() {
         applicationScope.launch((Dispatchers.IO)) {
             try {
                 createNotificationChannels()
-                initLibraries()
 
                 val appVer = sharedPreferences.getString("version", "")!!
                 if(appVer.isEmpty() || appVer != BuildConfig.VERSION_NAME){
@@ -80,11 +79,6 @@ class App : Application() {
             }
         }
     }
-    @Throws(ExecuteException::class)
-    private fun initLibraries() {
-        RuntimeManager.getInstance().init(this)
-    }
-
     private fun setDefaultValues(){
         val SPL = 2
         val sp = PreferenceManager.getDefaultSharedPreferences(this)

@@ -1,0 +1,9 @@
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif; accent-color: #c52f38; }
+body { width: 290px; margin: 0; }
+main { display: grid; gap: 8px; padding: 14px; }
+h1 { font-size: 17px; margin: 0 0 3px; }
+#media { display: grid; gap: 6px; max-height: 230px; overflow: auto; }
+#media:empty, output:empty { display: none; }
+button { font: inherit; text-align: start; padding: 8px 10px; border-radius: 7px; border: 1px solid GrayText; cursor: pointer; }
+button:disabled { cursor: default; }
+#page { background: #a5252e; color: white; border-color: #a5252e; }

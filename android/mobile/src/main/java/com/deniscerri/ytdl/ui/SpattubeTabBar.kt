@@ -25,7 +25,6 @@ class SpattubeTabBar(context: Context, attrs: AttributeSet) : BottomNavigationVi
     private var center = Float.NaN
     private var target = Float.NaN
     private var animation: ValueAnimator? = null
-    var onSlide: ((Float) -> Unit)? = null
 
     init {
         isItemActiveIndicatorEnabled = false
@@ -38,7 +37,10 @@ class SpattubeTabBar(context: Context, attrs: AttributeSet) : BottomNavigationVi
         findViewById<View>(selectedItemId)?.let { item ->
             val x = centerOf(item)
             if (center.isNaN()) center = x
-            if (!dragging && x != target) settle(x)
+            if (!dragging && x != target) {
+                target = x
+                postOnAnimation { if (!dragging && target == x) settle(x) }
+            }
             val y = (item.parent as View).y + item.y + item.height / 2f
             val radius = 19 * density
             val half = minOf(item.width * 0.44f, 29 * density)
@@ -84,14 +86,15 @@ class SpattubeTabBar(context: Context, attrs: AttributeSet) : BottomNavigationVi
         center = event.x.coerceIn(items.minOf(::centerOf), items.maxOf(::centerOf))
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                onSlide?.invoke((down - center) / width.coerceAtLeast(1))
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
                 dragging = false
                 target = Float.NaN
-                if (event.actionMasked == MotionEvent.ACTION_UP) selectedItemId = items.minBy { abs(centerOf(it) - center) }.id
-                onSlide?.invoke(0f)
+                if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    val next = items.minBy { abs(centerOf(it) - center) }.id
+                    if (next != selectedItemId) selectedItemId = next
+                }
                 invalidate()
             }
         }

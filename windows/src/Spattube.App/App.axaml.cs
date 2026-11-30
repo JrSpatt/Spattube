@@ -34,11 +34,6 @@ public partial class App : Application
             Manager = new DownloadManager(Yt, Settings);
 
             Main = new MainWindow();
-            if (Directory.Exists(ExtensionInstaller.InstallDirectory))
-            {
-                try { ExtensionInstaller.Install(); }
-                catch (Exception ex) { Main.ReportStatus("Uzantı güncellenemedi. " + ex.Message); }
-            }
             if (Program.InitialUrl == null) d.MainWindow = Main; // uzantıdan açıldıysa ana pencere gizli kalsın
 
             _ = Ipc.ListenAsync(u => Dispatcher.UIThread.Post(() => HandleUrl(u)), Lifetime.Token);
@@ -53,6 +48,11 @@ public partial class App : Application
 
     private static async Task MaintainToolsAsync(CancellationToken ct)
     {
+        if (Directory.Exists(ExtensionInstaller.InstallDirectory))
+        {
+            try { ExtensionInstaller.Install(); }
+            catch (Exception ex) { Dispatcher.UIThread.Post(() => Main.ReportStatus("Uzantı güncellenemedi. " + ex.Message)); }
+        }
         using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
         try
         {
@@ -86,7 +86,7 @@ public partial class App : Application
         if (Exiting || string.IsNullOrWhiteSpace(url)) return;
         url = url.Trim();
         if (url == "show") { ShowMain(); return; }
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) return;
+        if (!Ipc.IsMediaUrl(url)) return;
 
         if (YtDlpClient.PlaylistUrl(url) == null && Settings.SkipPopup && Settings.HasPreference)
         {

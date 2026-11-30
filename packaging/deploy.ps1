@@ -1,0 +1,106 @@
+param(
+    [Parameter(Mandatory)][ValidatePattern('\Ahttps://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:\.git)?\z')][string]$Repository,
+    [Parameter(Mandatory)][ValidatePattern('\Av(?:0|[1-9]\d?)(?:\.(?:0|[1-9]\d?)(?:\.(?:0|[1-9]\d?))?)?\z')][string]$VersionTag,
+    [ValidateSet('Deploy','DryRun')][string]$Mode = 'Deploy'
+)
+$ErrorActionPreference = 'Stop'
+if ($VersionTag -match '\Av0(?:\.0(?:\.0)?)?\z') { throw 'Version must be greater than zero.' }
+$dry = $Mode -eq 'DryRun'
+$root = Split-Path -Parent $PSScriptRoot
+$manifestPath = Join-Path $root 'source-manifest.json'
+if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'Extract the delivered source ZIP before deploying.' }
+$manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
+if ($manifest.base -notmatch '\A[0-9a-f]{40}\z') { throw 'Invalid source baseline.' }
+$files = @($manifest.files.PSObject.Properties)
+$invariantIgnoreCase = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+$blocked = [regex]::new('(^|/)(?:\.[^.][^/]*|build|bin|obj|dist|out|teslim|node_modules|__pycache__)(?:/|$)|^windows/packages/|\.(?:env|pem|key|pfx|p12|jks|keystore|crt|cer|apk|exe|msi|crx|xpi|zip|pyc)$|(?:^|/)(?:local\.properties|credentials[^/]*|secrets[^/]*)$', $invariantIgnoreCase)
+foreach ($entry in $files) {
+    $relative = $entry.Name
+    # The ASCII allowlist is case-sensitive so it behaves the same under Turkish and other Windows locales.
+    if ($relative -cnotmatch '\A[-A-Za-z0-9._+/ ]+\z' -or $relative -match '(^|/)\.\.?(/|$)|^/|//' -or
+        ($blocked.IsMatch($relative) -and $relative -cnotmatch '\A(?:\.gitignore|\.github/workflows/[a-zA-Z0-9._-]+\.ya?ml)\z')) {
+        throw "Unexpected deploy file: $relative"
+    }
+    $path = Join-Path $root $relative
+    $item = Get-Item -LiteralPath $path -Force
+    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.Value) {
+        throw "File is missing, linked or modified: $relative"
+    }
+}
+if ($files.Count -eq 0) { throw 'The package is empty.' }
+
+$git = (Get-Command git.exe -ErrorAction Stop).Source
+function Invoke-Git {
+    $lines = & $git -c core.longpaths=true @args
+    if ($LASTEXITCODE -ne 0) { throw "Git operation failed ($($args[0])). Review the error above." }
+    $lines
+}
+$temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+$stage = Join-Path $temporary ('spattube-deploy-' + [guid]::NewGuid().ToString('N'))
+$inside = $false
+try {
+    Invoke-Git clone --no-tags --branch main -- $Repository $stage
+    Push-Location -LiteralPath $stage
+    $inside = $true
+    $tip = Invoke-Git rev-parse HEAD
+    & $git merge-base --is-ancestor $manifest.base $tip
+    if ($LASTEXITCODE -ne 0) { throw 'Remote main does not contain this package baseline.' }
+
+    $remoteChanged = @(Invoke-Git -c core.quotePath=false diff --name-only --no-renames $manifest.base $tip)
+    $ignored = @()
+    $staged = [Collections.Generic.List[string]]::new()
+    foreach ($entry in $files) {
+        $relative = $entry.Name
+        $destination = Join-Path $stage $relative
+        $parent = Split-Path -Parent $destination
+        # Do not follow a path introduced as a Git symlink on the remote branch.
+        $probe = $destination
+        while ($probe -ne $stage) {
+            if ((Test-Path -LiteralPath $probe) -and ((Get-Item -Force -LiteralPath $probe).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Remote path is linked: $relative"
+            }
+            $probe = Split-Path -Parent $probe
+        }
+        & $git check-ignore --quiet -- $relative
+        if ($LASTEXITCODE -eq 0) { $ignored += $relative; continue }
+        if ($LASTEXITCODE -ne 1) { throw "Cannot check ignored path: $relative" }
+        if (Test-Path -LiteralPath $destination -PathType Container) { throw "Remote directory conflicts with $relative." }
+        [IO.Directory]::CreateDirectory($parent) | Out-Null
+        [IO.File]::Copy((Join-Path $root $relative), $destination, $true)
+        $staged.Add($relative)
+    }
+    if ($ignored.Count -gt 0) { throw "Remote .gitignore blocks package paths: $($ignored -join ', ')" }
+    for ($i = 0; $i -lt $staged.Count; $i += 50) {
+        $chunk = $staged.GetRange($i, [Math]::Min(50, $staged.Count - $i)).ToArray()
+        Invoke-Git add -- @chunk
+    }
+    $changes = @(Invoke-Git -c core.quotePath=false diff --cached --name-only)
+    $conflicts = @($changes | Where-Object { $_ -in $remoteChanged })
+    if ($conflicts.Count) { throw "Remote changes overlap this package: $($conflicts -join ', ')" }
+    Invoke-Git status --short
+    $existing = @(Invoke-Git ls-remote --tags origin "refs/tags/$VersionTag" "refs/tags/$VersionTag^{}")
+    if ($existing.Count) {
+        $remoteTag = ($existing[-1] -split '\s+')[0]
+        if ($changes.Count -eq 0 -and $remoteTag -eq $tip) {
+            Write-Host "$VersionTag already identifies these sources."
+            return
+        }
+        throw "Tag $VersionTag is already in use. Choose a new release tag."
+    }
+    if ($dry) {
+        Write-Host "Dry run complete. $($changes.Count) changed paths. Target: main and $VersionTag."
+        return
+    }
+    if ($changes.Count) { Invoke-Git commit -m "Spattube $VersionTag" }
+    Invoke-Git tag $VersionTag
+    Invoke-Git push --atomic origin 'HEAD:refs/heads/main' "refs/tags/$VersionTag"
+    Write-Host "Sent $VersionTag. GitHub Actions will build and publish the stable release automatically."
+} finally {
+    if ($inside) { Pop-Location }
+    $target = [IO.Path]::GetFullPath($stage)
+    if ([IO.Directory]::Exists($target) -and [IO.Path]::GetDirectoryName($target) -eq $temporary -and
+        [IO.Path]::GetFileName($target) -match '\Aspattube-deploy-[0-9a-f]{32}\z') {
+        Remove-Item -LiteralPath $target -Recurse -Force
+    }
+}

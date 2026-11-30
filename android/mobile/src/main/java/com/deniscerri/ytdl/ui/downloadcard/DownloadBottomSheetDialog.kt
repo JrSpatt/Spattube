@@ -385,7 +385,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
 
             //if auto-update after the card is open is off
-            if (result.title.isEmpty() && currentDownloadItem == null && sharedPreferences.getBoolean("quick_download", false)) {
+            if (result.title.isEmpty() && currentDownloadItem == null && (arguments?.getBoolean("explicit_configuration") != true && sharedPreferences.getBoolean("quick_download", false))) {
                 (updateItem.parent as LinearLayout).visibility = View.VISIBLE
                 updateItem.setOnClickListener {
                     (updateItem.parent as LinearLayout).visibility = View.GONE
@@ -405,11 +405,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         //update in the background if there is no data
         if (!disableUpdateData) {
-            if(result.title.isEmpty() && currentDownloadItem == null && !sharedPreferences.getBoolean("quick_download", false) && type != DownloadType.command){
+            if(result.title.isEmpty() && currentDownloadItem == null && !(arguments?.getBoolean("explicit_configuration") != true && sharedPreferences.getBoolean("quick_download", false)) && type != DownloadType.command){
                 initUpdateData()
             }else {
                 val usingGenericFormatsOrEmpty = result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") }
-                if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false) && !sharedPreferences.getBoolean("quick_download", false)){
+                if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false) && !(arguments?.getBoolean("explicit_configuration") != true && sharedPreferences.getBoolean("quick_download", false))){
                     initUpdateFormats(result)
                 }
             }
@@ -682,11 +682,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     override fun onDismiss(dialog: DialogInterface) {
+        val share = activity as? ShareActivity
+        super.onDismiss(dialog)
         lifecycleScope.launch {
             resultViewModel.cancelUpdateItemData()
             resultViewModel.cancelUpdateFormatsItemData()
-            super.onDismiss(dialog)
         }
+        if (share?.isChangingConfigurations == false) share.finish()
     }
 
     private fun handleDuplicatesAndDismiss(res: List<DownloadViewModel.AlreadyExistsIDs>) {

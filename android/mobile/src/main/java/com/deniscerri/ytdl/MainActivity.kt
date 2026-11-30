@@ -30,6 +30,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.navOptions
 import androidx.navigation.ui.setupWithNavController
 import androidx.preference.PreferenceManager
 import com.anggrayudi.storage.file.getAbsolutePath
@@ -41,13 +43,11 @@ import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
-import com.deniscerri.ytdl.database.viewmodel.SettingsViewModel
 import com.deniscerri.ytdl.ui.BaseActivity
 import com.deniscerri.ytdl.ui.home.HomeFragment
 import com.deniscerri.ytdl.ui.downloads.DownloadQueueMainFragment
 import com.deniscerri.ytdl.ui.downloads.HistoryFragment
 import com.deniscerri.ytdl.ui.more.settings.SettingsActivity
-import com.deniscerri.ytdl.ui.welcome.WelcomeActivity
 import com.deniscerri.ytdl.util.ApkInstallUtil
 import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
 import com.deniscerri.ytdl.util.CrashListener
@@ -85,7 +85,6 @@ class MainActivity : BaseActivity() {
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var cookieViewModel: CookieViewModel
     private lateinit var downloadViewModel: DownloadViewModel
-    private lateinit var settingsViewModel: SettingsViewModel
     private lateinit var downloadCardViewModel: DownloadCardViewModel
     private var navigationView: NavigationView? = null
     private var navigationBarView: NavigationBarView? = null
@@ -98,14 +97,7 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // first run: the welcome flow asks for permissions and update preferences, then reopens this
-        if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this))) {
-            startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_NEXT_INTENT, intent))
-            finish()
-            return
-        }
         CrashListener(this).registerExceptionHandler()
-        ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         setContentView(R.layout.activity_main)
         context = baseContext
@@ -113,7 +105,6 @@ class MainActivity : BaseActivity() {
         resultViewModel = ViewModelProvider(this)[ResultViewModel::class.java]
         cookieViewModel = ViewModelProvider(this)[CookieViewModel::class.java]
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
-        settingsViewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
         downloadCardViewModel = ViewModelProvider(this)[DownloadCardViewModel::class.java]
         preferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -123,8 +114,12 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        // new users already went through the permissions page, so only the required ones are re-checked
-        askPermissions(includeOptional = !preferences.getBoolean(WelcomeActivity.PREF_COMPLETED, false))
+        if (!preferences.getBoolean("notification_permission_requested", false)) {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                preferences.edit().putBoolean("notification_permission_requested", true).apply()
+                askPermissions()
+            }
+        }
 
         navHostFragment = supportFragmentManager.findFragmentById(R.id.frame_layout) as NavHostFragment
         navController = navHostFragment.findNavController()
@@ -146,12 +141,6 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        (navigationBarView as? com.deniscerri.ytdl.ui.SpattubeTabBar)?.onSlide = { progress ->
-            val content = findViewById<View>(R.id.frame_layout)
-            content.animate().cancel()
-            if (progress == 0f) content.animate().translationX(0f).setDuration(150).start()
-            else content.translationX = content.width * progress * 0.16f
-        }
         NavbarUtil.init(this)
 
         navigationBarView?.apply {
@@ -165,6 +154,21 @@ class MainActivity : BaseActivity() {
             val showingDownloadQueue = NavbarUtil.getNavBarItems(this@MainActivity).any { n -> n.itemId == R.id.downloadQueueMainFragment && n.isVisible }
 
             setupWithNavController(navController)
+            setOnItemSelectedListener { item ->
+                // The indicator is the only tab animation. Keep the saved tab back stacks.
+                try {
+                    navController.navigate(item.itemId, null, navOptions {
+                        launchSingleTop = true
+                        restoreState = true
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    })
+                    true
+                } catch (_: IllegalArgumentException) {
+                    false
+                } catch (_: IllegalStateException) {
+                    false
+                }
+            }
             setOnItemReselectedListener {
                 when (it.itemId) {
                     R.id.homeFragment -> {
@@ -288,7 +292,7 @@ class MainActivity : BaseActivity() {
             getHeaderView(0).findViewById<TextView>(R.id.title).text = ThemeUtil.getStyledAppName(this@MainActivity)
         }
 
-        cookieViewModel.updateCookiesFile()
+        if (preferences.getBoolean("use_cookies", false)) cookieViewModel.updateCookiesFile()
         installLauncher = ApkInstallUtil.registerInstallLauncher(this)
 
         lifecycleScope.launch {
@@ -305,7 +309,7 @@ class MainActivity : BaseActivity() {
         val intent = intent
         handleIntents(intent)
 
-        callAutoUpdates(firstRun = intent.getBooleanExtra(WelcomeActivity.EXTRA_FROM_WELCOME, false))
+        callAutoUpdates()
     }
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         super.onSaveInstanceState(savedInstanceState)

@@ -264,6 +264,7 @@ object RuntimeManager {
     }
 
     fun assertInit() {
+        if (!initialized) init(App.instance)
         val success = initLatch.await(30, TimeUnit.SECONDS)
         if (!success || !initialized) {
             throw IllegalStateException("Instance not initialized")
@@ -293,17 +294,18 @@ object RuntimeManager {
     }
 
     fun destroyProcessById(id: String): Boolean {
-        if (idProcessMap.containsKey(id)) {
-            val p = idProcessMap[id]
+        if (com.deniscerri.ytdl.work.DirectMediaDownload.cancel(id)) return true
+        val p = idProcessMap[id]
+        if (p != null) {
             var alive = true
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                alive = p!!.isAlive
+                alive = p.isAlive
             }
             if (alive) {
                 // remove first so the executing thread treats the exit as a cancellation and not as a failure
                 idProcessMap.remove(id)
-                p?.let { destroyProcessTree(it) }
+                destroyProcessTree(p)
                 return true
             }
         }

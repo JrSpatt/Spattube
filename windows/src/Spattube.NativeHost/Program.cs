@@ -12,7 +12,7 @@ while (true)
     var lenBuf = new byte[4];
     if (!ReadExact(stdin, lenBuf)) break;
     var len = BitConverter.ToInt32(lenBuf, 0);
-    if (len <= 0 || len > 1024 * 1024) break;
+    if (len <= 0 || len > 64 * 1024) break;
     var buf = new byte[len];
     if (!ReadExact(stdin, buf)) break;
 
@@ -27,7 +27,7 @@ while (true)
             ok = true;
         }
         else if (doc.RootElement.TryGetProperty("url", out var value) && value.GetString() is string url &&
-                 Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") && u.UserInfo.Length == 0 && !url.Any(char.IsControl))
+                 Ipc.IsMediaUrl(url))
         {
             ok = await Forward(url);
         }
@@ -43,7 +43,8 @@ while (true)
 static async Task<bool> Forward(string url)
 {
     // Uygulama açıksa borudan ilet
-    if (await Ipc.SendAsync(url, 600)) return true;
+    var delivery = await Ipc.DeliverAsync(url, 180);
+    if (delivery != Ipc.Delivery.Unavailable) return delivery == Ipc.Delivery.Accepted;
 
     // Kapalıysa linkle birlikte başlat (uygulama kendi işler)
     var exe = Path.Combine(AppContext.BaseDirectory, "Spattube.exe");
@@ -51,8 +52,8 @@ static async Task<bool> Forward(string url)
     var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
     psi.ArgumentList.Add("--url");
     psi.ArgumentList.Add(url);
-    Process.Start(psi);
-    return true;
+    using var process = Process.Start(psi);
+    return process != null;
 }
 
 static bool ReadExact(Stream s, byte[] buf)

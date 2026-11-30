@@ -1,6 +1,41 @@
 # Spattube değişiklikleri
 
-## v1.0 · Beta için kaynak teslimi
+## v1
+
+### Added
+
+- Android paylaşımından doğrudan kuyruğa alma ve uygun medya dosyaları için HTTP indirme.
+- Eklentide sekmeye ait medya listesi ve onaya bağlı YouTube ağ algılaması.
+- Firefox Native Messaging kaydı, kullanıcı bazlı Windows kurulumu ve kaldırma akışı.
+
+### Improved
+
+- Android alt sekmelerinde tıklama ve sürükleme aynı seçimi kullanıyor. Seçim animasyonu her yeni hedefte önceki animasyonu durduruyor.
+- Windows sistem temasını izliyor. Eklenti düğmesi ve açılır panel daha kompakt yüzeyler kullanıyor.
+
+### Fixed
+
+- Android paylaşımı kuyruğa yazılmadan önce Activity kapanmıyor ve mevcut arama kayıtları silinmiyor.
+- Android format çözümlemesi HTTPS sertifika doğrulamasını sistem kurallarıyla yapıyor.
+- Windows NativeHost, çalışan uygulama bağlantıyı kabul ettiğinde onay döndürüyor.
+
+### Performance
+
+- Android format sorguları ve Windows video sorguları aynı bağlantının eşzamanlı çağrılarını birleştiriyor ve kısa süre saklıyor.
+- Android çalışma ortamı kullanım sırasında hazırlanıyor. İndirme bilgisi aynı yt-dlp çıktısından okunuyor.
+- Windows motor güncellemesi indirme denemesinden ayrıldı. Eklenti Native Messaging bağlantısını kısa süre yeniden kullanıyor.
+
+### Removed
+
+- İlk açılışta YTDLnis Get Started ekranına yönlendirme kaldırıldı. Gerekli bildirim izni uygulama içinde isteniyor.
+
+### Build & Distribution
+
+- deploy.cmd kaynak paketini kontrol ediyor ve main ile etiketi atomik olarak gönderiyor. Sürüm etiketi GitHub Actions’ı otomatik başlatıyor.
+- Kararlı Android APK geliştirici anahtarıyla imzalanıyor. Windows kurulumuna Authenticode seçeneği ve Chromium/Firefox paketleme betikleri eklendi.
+
+
+## Önceki v1.0 kaynak teslimi
 
 - Android uygulaması YTDLnis v1.9.1.1 tabanına taşındı. Alt çubukta kaydırma, opak seçim göstergesi, YouTube araması, sade indirme kartı ve geliştirici ayarları eklendi.
 - Android’de ses ve video aynı İndirilenler/Spattube klasörüne kaydediliyor. Yeniden denemede kısmi indirmeler korunuyor. İlerleme bildirimlerinin ve günlük belleğinin yükü azaltıldı.

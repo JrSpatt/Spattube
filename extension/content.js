@@ -12,6 +12,9 @@
   row.id = "spattube-placement";
   row.append(widget);
   let currentVideo;
+  let currentMedia;
+  let placementPlayer;
+  let placementAnchor;
   let dismissed;
   let shortenedPlayer;
   function clearGutter() {
@@ -27,14 +30,19 @@
   function sync() {
     const shorts = location.pathname.startsWith("/shorts/");
     const video = shorts ? location.pathname : location.pathname === "/watch" && new URLSearchParams(location.search).get("v");
-    if (currentVideo !== video) { currentVideo = video; dismissed = false; if (video) placement(); }
-    const player = video && (shorts ? document.querySelector("ytd-reel-video-renderer[is-active] .html5-video-player") : document.querySelector("#movie_player"));
+    if (currentVideo !== video) {
+      currentVideo = video; dismissed = false; placementPlayer = null; currentMedia = null;
+      if (video) placement();
+    }
+    const player = video && (placementPlayer?.isConnected && !shorts ? placementPlayer : (shorts ? document.querySelector("ytd-reel-video-renderer[is-active] .html5-video-player") : document.querySelector("#movie_player")));
+    placementPlayer = player;
     if (!player || dismissed || document.fullscreenElement) { clearGutter(); row.remove(); return; }
     if (shortenedPlayer !== player || !shorts) clearGutter();
     // A sibling row reserves space outside the player in normal and theater layouts.
     const anchor = shorts ? player.closest("ytd-reel-video-renderer") :
       player.closest("#full-bleed-container, #player-container-outer, #player-wide-container") || player.closest("ytd-player");
     if (!anchor || !anchor.parentElement) { row.remove(); return; }
+    placementAnchor = anchor;
     const top = widget.dataset.corner.startsWith("top");
     row.style.justifyContent = widget.dataset.corner.endsWith("left") ? "flex-start" : "flex-end";
     if (shorts) {
@@ -76,9 +84,20 @@
     });
   };
   let scheduled = false;
-  new MutationObserver(() => {
+  new MutationObserver(records => {
+    if (!location.pathname.startsWith("/shorts/") && placementPlayer?.isConnected &&
+        placementAnchor?.isConnected && (dismissed || row.isConnected || document.fullscreenElement)) return;
+    if (!records.some(record => record.type === "attributes" ||
+        [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && node !== row))) return;
     if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; sync(); }); }
   }).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["is-active"]});
+  document.addEventListener("loadedmetadata", event => {
+    const src = event.target instanceof HTMLMediaElement && event.target.currentSrc;
+    if (src && src !== currentMedia && /^https?:/.test(src)) {
+      currentMedia = src;
+      chrome.runtime.sendMessage({type:"media", url:src}, () => { void chrome.runtime.lastError; });
+    }
+  }, true);
   window.addEventListener("focus", () => { if (widget.isConnected) placement(); });
   window.addEventListener("yt-navigate-finish", sync);
   window.addEventListener("resize", sync);

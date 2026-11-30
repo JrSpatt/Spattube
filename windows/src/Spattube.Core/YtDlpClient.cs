@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,9 @@ public record VideoInfo(string Title, string? Thumbnail, string? Uploader, doubl
 public class YtDlpClient(ToolManager tools, AppSettings settings)
 {
     private readonly SemaphoreSlim _update = new(1, 1);
+    private readonly SemaphoreSlim _probes = new(3, 3);
+    private readonly ConcurrentDictionary<string, Lazy<Task<VideoInfo>>> _inFlight = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (long At, VideoInfo Info)> _recent = new(StringComparer.Ordinal);
 
     private Process Start(IEnumerable<string> args)
     {
@@ -76,17 +80,6 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         finally { _update.Release(); }
     }
 
-    private async Task<string?> TryUpdateAsync(CancellationToken ct)
-    {
-        if (!settings.AutoUpdate) return null;
-        try { await UpdateAsync(ct); return null; }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception e) { return e.Message; }
-    }
-
-    private static string Failure(string error, string? updateError) =>
-        updateError is null ? error : $"{error}\nMotor güncellenemedi. {updateError}";
-
     public static string? PlaylistUrl(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
@@ -117,16 +110,39 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
 
     public async Task<VideoInfo> GetInfoAsync(string url, CancellationToken ct = default)
     {
+        var now = Environment.TickCount64;
+        if (_recent.TryGetValue(url, out var cached) && now - cached.At < 60_000)
+            return cached.Info with { Heights = [.. cached.Info.Heights] };
+
+        var task = _inFlight.GetOrAdd(url, key => new Lazy<Task<VideoInfo>>(() => ProbeAsync(key))).Value;
+        var info = await task.WaitAsync(ct);
+        return info with { Heights = [.. info.Heights] };
+    }
+
+    private async Task<VideoInfo> ProbeAsync(string url)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(65));
+        try
+        {
+            await _probes.WaitAsync(timeout.Token);
+            try
+            {
+                var info = await Task.Run(() => ReadVideoInfoAsync(url, timeout.Token), timeout.Token);
+                foreach (var old in _recent.Where(entry => Environment.TickCount64 - entry.Value.At >= 60_000))
+                    _recent.TryRemove(old.Key, out _);
+                if (_recent.Count < 48) _recent[url] = (Environment.TickCount64, info);
+                return info;
+            }
+            finally { _probes.Release(); }
+        }
+        finally { _inFlight.TryRemove(url, out _); }
+    }
+
+    private async Task<VideoInfo> ReadVideoInfoAsync(string url, CancellationToken ct)
+    {
         await tools.EnsureAsync(ct);
         string[] args = ["-J", "--no-playlist", "--playlist-end", "1", "--no-warnings", "--js-runtimes", "deno:" + tools.Deno, "--", url];
-        string json;
-        try { json = await RunAsync(args, ct); }
-        catch (InvalidOperationException) when (settings.AutoUpdate)
-        {
-            var updateError = await TryUpdateAsync(ct);
-            try { json = await RunAsync(args, ct); }
-            catch (InvalidOperationException e) { throw new InvalidOperationException(Failure(e.Message, updateError), e); }
-        }
+        var json = await RunAsync(args, ct);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         static string? Str(JsonElement item, string name) =>
@@ -181,11 +197,9 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         }
         string path;
         try { path = await Attempt(useAria); }
-        catch (InvalidOperationException) when (settings.AutoUpdate || useAria)
+        catch (InvalidOperationException) when (useAria && !ct.IsCancellationRequested)
         {
-            var updateError = await TryUpdateAsync(ct);
-            try { path = await Attempt(false); }
-            catch (InvalidOperationException e) { throw new InvalidOperationException(Failure(e.Message, updateError), e); }
+            path = await Attempt(false);
         }
         file(path);
     }

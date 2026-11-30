@@ -1,3 +1,4 @@
 <resources>
     <string name="spattube_developer">Geliştirici seçenekleri</string>
+    <string name="spattube_invalid_link">Geçerli bir HTTP veya HTTPS bağlantısı paylaş.</string>
 </resources>

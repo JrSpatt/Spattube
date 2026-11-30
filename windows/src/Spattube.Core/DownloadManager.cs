@@ -55,8 +55,15 @@ public class DownloadManager
             try
             {
                 Ui(() => it.State = "İndiriliyor");
+                long lastUpdate = 0;
                 await _yt.DownloadAsync(it.Request,
-                    (pct, spd, eta) => Ui(() => { it.Progress = pct; it.Speed = spd; it.Eta = eta; }),
+                    (pct, spd, eta) =>
+                    {
+                        var now = Environment.TickCount64;
+                        var previous = Interlocked.Read(ref lastUpdate);
+                        if (now - previous < 250 || Interlocked.CompareExchange(ref lastUpdate, now, previous) != previous) return;
+                        Ui(() => { it.Progress = pct; it.Speed = spd; it.Eta = eta; });
+                    },
                     t => Ui(() => it.Title = t),
                     f => Ui(() => it.FilePath = f),
                     it.Cts.Token);

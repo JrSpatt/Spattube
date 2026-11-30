@@ -2,11 +2,11 @@
 #spattube-placement.shorts { position: fixed; width: max-content; z-index: 55; }
 #spattube-widget {
   position: relative; display: flex; align-items: center;
-  padding: 2px 5px; border: 1px solid rgba(255,255,255,.28); border-radius: 24px;
-  background: rgba(37,38,46,.64); backdrop-filter: blur(12px);
+  padding: 2px 5px; border: 1px solid rgba(255,255,255,.28); border-radius: 9px;
+  background: #25262e;
 }
 #spattube-widget button {
-  background: transparent; color: white; border: 0; border-radius: 20px;
+  background: transparent; color: white; border: 0; border-radius: 6px;
   padding: 7px 8px; font: 500 13px/1.2 system-ui,sans-serif; cursor: pointer;
 }
 #spattube-widget button:hover, #spattube-widget button:focus-visible { background: rgba(255,255,255,.16); }

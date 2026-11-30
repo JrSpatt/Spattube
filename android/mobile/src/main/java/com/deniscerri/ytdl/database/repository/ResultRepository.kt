@@ -305,6 +305,16 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
 
     suspend fun getFormats(url: String, source : String? = null, ignoreInfoJson: Boolean = false) : List<Format> {
         val formatSource = source ?: sharedPreferences.getString("formats_source", "yt-dlp")
+        if (ignoreInfoJson || sharedPreferences.getBoolean("use_cookies", false) ||
+            !sharedPreferences.getString("proxy", "").isNullOrBlank() ||
+            sharedPreferences.getBoolean("use_bgutils_potoken_generator", false)) {
+            return loadFormats(url, source, ignoreInfoJson, formatSource)
+        }
+        val key = FormatLookupCache.Key(url, formatSource, source != null, sharedPreferences.all.hashCode())
+        return FormatLookupCache.get(key) { loadFormats(url, source, false, formatSource) }
+    }
+
+    private suspend fun loadFormats(url: String, source: String?, ignoreInfoJson: Boolean, formatSource: String?): List<Format> {
         val res = if (url.isYoutubeURL()) {
             when(formatSource) {
                 "newpipe" -> {

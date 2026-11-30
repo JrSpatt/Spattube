@@ -1,3 +1,4 @@
 <resources>
     <string name="spattube_developer">Developer options</string>
+    <string name="spattube_invalid_link">Share a valid HTTP or HTTPS link.</string>
 </resources>

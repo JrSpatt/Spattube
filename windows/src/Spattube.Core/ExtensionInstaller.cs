@@ -63,6 +63,7 @@ public static class ExtensionInstaller
     {
         var (exe, page, relative) = browser switch {
             "Edge" => ("msedge.exe", "edge://extensions/", @"Microsoft\Edge\Application"),
+            "Firefox" => ("firefox.exe", "about:addons", @"Mozilla Firefox"),
             "Brave" => ("brave.exe", "brave://extensions/", @"BraveSoftware\Brave-Browser\Application"),
             _ => ("chrome.exe", "chrome://extensions/", @"Google\Chrome\Application")
         };

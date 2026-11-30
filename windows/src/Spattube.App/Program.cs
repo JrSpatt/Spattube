@@ -10,6 +10,18 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["--unregister-host"])
+        {
+            NativeHostRegistrar.Unregister(Path.Combine(AppContext.BaseDirectory, "Spattube.NativeHost.exe"));
+            return;
+        }
+        if (args.Length > 0 && args[0] == "--prepare-extension")
+        {
+            ExtensionInstaller.Install();
+            if (args.Length > 1) ExtensionInstaller.OpenBrowser(args[1]);
+            return;
+        }
+
         var i = Array.IndexOf(args, "--url");
         InitialUrl = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 

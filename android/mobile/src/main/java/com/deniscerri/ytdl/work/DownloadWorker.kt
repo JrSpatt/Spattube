@@ -27,7 +27,6 @@ import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.LogItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.repository.LogRepository
-import com.deniscerri.ytdl.database.repository.ResultRepository
 import com.deniscerri.ytdl.util.LocaleUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.Extensions.fixYtdlpPath
@@ -95,7 +94,6 @@ class DownloadWorker(
         val historyDao = dbManager.historyDao
         val commandTemplateDao = dbManager.commandTemplateDao
         val logRepo = LogRepository(dbManager.logDao)
-        val resultRepo = ResultRepository(dbManager.resultDao, commandTemplateDao, context)
         val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
         val handler = Handler(Looper.getMainLooper())
         val alarmScheduler = AlarmScheduler(context)
@@ -205,26 +203,9 @@ class DownloadWorker(
                             }
                         }
 
-                        val request = ytdlpUtil.buildYTDLRequest(downloadItem)
-
-                        // DISABLED BECAUSE YT_DLP CONSIDERS DOWNLOAD FAILURE IF -U PART FAILS, ytdlnis #1043
-    //                    val updateYTDLP = sharedPreferences.getBoolean("update_ytdlp_while_downloading", false)
-    //                    if (updateYTDLP) {
-    //                        request.addOption("-U")
-    //                    }
+                        var engineRequest: com.deniscerri.ytdl.core.models.YTDLRequest? = null
 
                         downloadItem.status = DownloadRepository.Status.Active.toString()
-                        CoroutineScope(Dispatchers.IO).launch {
-                            delay(1500)
-                            //update item if its incomplete
-                            resultRepo.updateDownloadItem(downloadItem)?.apply {
-                                val status = dao.checkStatus(this.id)
-                                if (status == DownloadRepository.Status.Active) {
-                                    dao.updateWithoutUpsert(this)
-                                }
-                            }
-                        }
-
                         val cacheDir = FileUtil.getCacheDownloadsPath(context)
                         val tempFileDir = File(cacheDir, downloadItem.id.toString())
                         tempFileDir.mkdirs()
@@ -242,12 +223,7 @@ class DownloadWorker(
                         val writeDirectly = writtenPath || (!cacheDownloads && targetDir.canWrite())
 
 
-                        val commandString = ytdlpUtil.parseYTDLRequestString(request)
-                        val initialLogDetails = "Downloading:\n" +
-                                "Title: ${downloadItem.title}\n" +
-                                "URL: ${downloadItem.url}\n" +
-                                "Type: ${downloadItem.type}\n" +
-                                "Command:\n$commandString \n\n"
+                        val initialLogDetails = "Type: " + downloadItem.type + "\n"
                         val logString = StringBuilder(initialLogDetails)
                         val logItem = LogItem(
                             0,
@@ -266,6 +242,29 @@ class DownloadWorker(
                         }
 
                         runCatching {
+                            if (!writeDirectly && !logDownloads) {
+                                var lastUpdate = 0L
+                                val direct = DirectMediaDownload.attempt(downloadItem, tempFileDir, sharedPreferences) { percent ->
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    if (now - lastUpdate >= 250) {
+                                        lastUpdate = now
+                                        WorkerEventBus.post(WorkerProgress(percent, "", downloadItem.id, null))
+                                        notificationUtil.updateDownloadNotification(downloadItem.id.toInt(), "", percent, 0,
+                                            downloadItem.title.ifBlank { downloadItem.url },
+                                            NotificationUtil.DOWNLOAD_SERVICE_CHANNEL_ID)
+                                    }
+                                }
+                                if (direct != null) {
+                                    if (downloadItem.title.isBlank()) downloadItem.title = direct.nameWithoutExtension
+                                    return@runCatching com.deniscerri.ytdl.core.models.ExecuteResponse(emptyList(), 0, 0, "", "")
+                                }
+                            }
+                            val request = ytdlpUtil.buildYTDLRequest(downloadItem)
+                            engineRequest = request
+                            if (downloadItem.title.isBlank() && downloadItem.type != DownloadType.command) {
+                                request.addOption("--print", "after_move:SPATTUBE_METADATA:%(.{title,uploader,duration,thumbnail})j")
+                            }
+                            var lastUiUpdate = 0L
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
                             RuntimeManager.getInstance().execute(
                                 request = request,
@@ -273,30 +272,30 @@ class DownloadWorker(
                                 redirectErrorStream = true,
                                 usingCacheDir = true
                             ) { progress, _, line ->
-                                WorkerEventBus.post(
-                                    WorkerProgress(
-                                        progress.toInt(),
-                                        line,
-                                        downloadItem.id,
-                                        downloadItem.logID
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - lastUiUpdate >= 250 && !line.startsWith("SPATTUBE_METADATA:")) {
+                                    lastUiUpdate = now
+                                    WorkerEventBus.post(WorkerProgress(progress.toInt(), line, downloadItem.id, downloadItem.logID))
+                                    val title = downloadItem.title.ifEmpty { downloadItem.url }
+                                    notificationUtil.updateDownloadNotification(
+                                        downloadItem.id.toInt(), line, progress.toInt(), 0, title,
+                                        NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
                                     )
-                                )
-                                val title: String = downloadItem.title.ifEmpty { downloadItem.url }
-                                notificationUtil.updateDownloadNotification(
-                                    downloadItem.id.toInt(),
-                                    line, progress.toInt(), 0, title,
-                                    NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
-                                )
-                                if (logDownloads) runBlocking { logRepo.update(line, logItem.id) }
+                                }
                                 if (logString.length >= 96 * 1024) logString.delete(0, 32 * 1024)
-                                logString.append(line).append('\n')
+                                if (!line.startsWith("SPATTUBE_METADATA:")) logString.append(line).append('\n')
                             }
                         }.mapCatching {
                             notificationUtil.clearNotificationThrottleState(downloadItem.id.toInt())
-                            resultRepo.updateDownloadItem(downloadItem)?.apply {
-                                dao.updateWithoutUpsert(this)
-                            }
-                            //val wasQuickDownloaded = resultDao.getCountInt() == 0
+                            it.out.lineSequence().firstOrNull { line -> line.startsWith("SPATTUBE_METADATA:") }
+                                ?.let { line ->
+                                    runCatching {
+                                        val data = org.json.JSONObject(line.substringAfter(':'))
+                                        if (!data.isNull("title")) downloadItem.title = data.optString("title")
+                                        if (!data.isNull("uploader")) downloadItem.author = data.optString("uploader")
+                                        if (!data.isNull("thumbnail")) downloadItem.thumb = data.optString("thumbnail")
+                                    }
+                                }
                             runBlocking {
                                 var finalPaths = mutableListOf<String>()
 
@@ -391,11 +390,11 @@ class DownloadWorker(
 
                                 FileUtil.scanMedia(finalPaths, context)
 
-                                FileUtil.deleteConfigFiles(request)
+                                engineRequest?.let(FileUtil::deleteConfigFiles)
 
                                 //put download in history
                                 if (!downloadItem.incognito) {
-                                    if (request.hasOption("--download-archive") && finalPaths.isEmpty()) {
+                                    if (engineRequest?.hasOption("--download-archive") == true && finalPaths.isEmpty()) {
                                         handler.postDelayed({
                                             Toast.makeText(
                                                 context,
@@ -466,16 +465,17 @@ class DownloadWorker(
                                 dao.delete(downloadItem.id)
 
                                 if (logDownloads) {
-                                    logRepo.update(initialLogDetails + it.out, logItem.id, true)
+                                    logRepo.update(logString.toString(), logItem.id, true)
                                 }
                             }
 
                         }.onFailure {
                             notificationUtil.clearNotificationThrottleState(downloadItem.id.toInt())
-                            FileUtil.deleteConfigFiles(request)
+                            engineRequest?.let(FileUtil::deleteConfigFiles)
                             withContext(Dispatchers.Main) {
                                 notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
                             }
+                            if (it is kotlinx.coroutines.CancellationException) throw it
                             if (this@DownloadWorker.isStopped) return@onFailure
                             if (it is RuntimeManager.CanceledException) return@onFailure
                             if (it.message?.contains("JSONDecodeError") == true) {
@@ -487,17 +487,11 @@ class DownloadWorker(
 
                             if (logDownloads) {
                                 logRepo.update(it.message ?: "", logItem.id)
-                            } else {
-                                logString.append("${it.message ?: it.stackTraceToString()}\n")
-                                logItem.content = logString.toString()
-                                val logID = logRepo.insert(logItem)
-                                downloadItem.logID = logID
                             }
-
-
-                            if (!keepCache) tempFileDir.deleteRecursively()
-
-                            Log.e(TAG, context.getString(R.string.failed_download), it)
+                            val resumable = listOf(".spattube-http.etag", ".spattube-http-blocks.etag")
+                                .any { marker -> File(tempFileDir, marker).isFile }
+                            if (!keepCache && !resumable) tempFileDir.deleteRecursively()
+                            Log.e(TAG, context.getString(R.string.failed_download) + " (" + it.javaClass.simpleName + ")")
                             notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
 
                             downloadItem.status = DownloadRepository.Status.Error.toString()

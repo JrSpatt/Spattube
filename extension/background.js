@@ -1,65 +1,130 @@
-// Spattube — arka plan: linki Native Messaging ile masaüstü uygulamasına gönderir.
 const HOST = "com.spattube.host";
+const tabs = new Map();
+const mediaTypes = new Set(["mp4", "webm", "m3u8", "mpd"]);
+let bridge, idle, pending;
+let queue = Promise.resolve();
+let cornerCache;
 
-function sendToApp(url) {
+function http(url) {
   try {
     const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password)
-      return Promise.resolve(false);
-  } catch {
-    return Promise.resolve(false);
-  }
-  return new Promise((resolve) => {
-    chrome.runtime.sendNativeMessage(HOST, { url }, (res) => {
-      if (chrome.runtime.lastError) {
-        console.warn("Spattube:", chrome.runtime.lastError.message);
-        resolve(false);
-      } else {
-        resolve(!!(res && res.ok));
+    return ["http:", "https:"].includes(parsed.protocol) && !parsed.username && !parsed.password &&
+      url.length <= 8192 && !/[\u0000-\u001f\u007f]/.test(url) ? parsed.href : null;
+  } catch { return null; }
+}
+
+function askHost(message) {
+  const call = queue.then(() => new Promise(resolve => {
+    clearTimeout(idle);
+    try {
+      if (!bridge) {
+        bridge = chrome.runtime.connectNative(HOST);
+        const port = bridge;
+        port.onMessage.addListener(response => pending?.(response));
+        port.onDisconnect.addListener(() => {
+          void chrome.runtime.lastError;
+          if (bridge === port) {
+            bridge = null;
+            pending?.({ok:false});
+          }
+        });
       }
-    });
-  });
+      const port = bridge;
+      const deadline = setTimeout(() => { port.disconnect(); bridge = null; pending?.({ok:false}); }, 3000);
+      pending = response => {
+        clearTimeout(deadline);
+        pending = null;
+        idle = setTimeout(() => { if (bridge === port) { bridge = null; port.disconnect(); } }, 15000);
+        resolve(response);
+      };
+      port.postMessage(message);
+    } catch {
+      if (pending) pending({ok:false});
+      else resolve({ok:false});
+    }
+  }));
+  queue = call.catch(() => {});
+  return call;
 }
 
-function badge(ok, tabId) {
-  chrome.action.setBadgeText({ text: ok ? "✓" : "!", tabId });
-  chrome.action.setBadgeBackgroundColor({ color: ok ? "#2e9e4f" : "#d62839", tabId });
-  setTimeout(() => chrome.action.setBadgeText({ text: "", tabId }), 2500);
+function remember(tabId, url, contentType = "") {
+  url = http(url);
+  if (tabId < 0 || !url) return;
+  const suffix = new URL(url).pathname.split(".").at(-1).toLowerCase();
+  const mime = contentType.split(";")[0].trim().toLowerCase();
+  const type = mediaTypes.has(suffix) ? suffix : ({
+    "video/mp4":"mp4", "video/webm":"webm", "application/vnd.apple.mpegurl":"m3u8",
+    "application/x-mpegurl":"m3u8", "application/dash+xml":"mpd"
+  })[mime];
+  if (!type || new URL(url).searchParams.has("range")) return;
+  const records = tabs.get(tabId) || new Map();
+  records.delete(url);
+  records.set(url, {url, type, at:Date.now()});
+  if (records.size > 12) records.delete(records.keys().next().value);
+  if (tabs.size >= 120 && !tabs.has(tabId)) tabs.delete(tabs.keys().next().value);
+  tabs.set(tabId, records);
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: "spattube",
-    title: "Spattube ile indir",
-    contexts: ["page", "link", "video"],
-  });
+function capture(request) {
+  if (request.statusCode !== 200) return;
+  const mime = request.responseHeaders?.find(h => h.name.toLowerCase() === "content-type")?.value;
+  remember(request.tabId, request.url, mime);
+}
+const watched = ["*://*.youtube.com/*", "*://*.googlevideo.com/*"];
+function updateCapture() {
+  const event = chrome.webRequest?.onHeadersReceived;
+  if (!event || event.hasListener(capture)) return;
+  try { event.addListener(capture, {urls:watched, types:["media","xmlhttprequest","other"]}, ["responseHeaders"]); }
+  catch { /* Optional permission has not been granted. */ }
+}
+chrome.permissions.onAdded.addListener(updateCapture);
+chrome.permissions.onRemoved.addListener(() => {
+  chrome.webRequest?.onHeadersReceived.removeListener(capture);
+  tabs.clear();
+  updateCapture();
 });
+updateCapture();
+
+chrome.tabs.onRemoved.addListener(id => tabs.delete(id));
+chrome.tabs.onUpdated.addListener((id, change) => { if (change.status === "loading" || change.url) tabs.delete(id); });
+chrome.runtime.onInstalled.addListener(() => chrome.contextMenus.create({
+  id:"spattube", title:"Spattube ile indir", contexts:["page","link","video"],
+}));
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const mediaUrl = /^https?:\/\//i.test(info.srcUrl || "") ? info.srcUrl : null;
-  const url = info.linkUrl || mediaUrl || info.pageUrl || (tab && tab.url);
+  const url = http(info.linkUrl) || http(info.srcUrl) || http(info.pageUrl) || http(tab?.url);
   if (!url) return;
-  const ok = await sendToApp(url);
-  if (tab) badge(ok, tab.id);
-});
-
-// Araç çubuğu simgesine tıklama
-chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab.url) return;
-  badge(await sendToApp(tab.url), tab.id);
-});
-
-// Sayfadaki "İndir" butonundan gelen istek
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "settings") {
-    chrome.runtime.sendNativeMessage(HOST, { type: "settings" }, result => {
-      const failed = chrome.runtime.lastError;
-      sendResponse({ corner: failed ? "top-right" : result?.corner });
-    });
-    return true;
+  const result = await askHost({url});
+  if (tab?.id != null) {
+    chrome.action.setBadgeText({text:result?.ok ? "✓" : "!", tabId:tab.id});
+    setTimeout(() => chrome.action.setBadgeText({text:"", tabId:tab.id}).catch(() => {}), 2000);
   }
-  if (msg && msg.type === "download") {
-    sendToApp(msg.url).then((ok) => sendResponse({ ok }));
-    return true; // asenkron cevap
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  if (msg?.type === "media" && sender.tab) {
+    remember(sender.tab.id, msg.url);
+  } else if (msg?.type === "media-list" && !sender.tab) {
+    const records = tabs.get(msg.tabId);
+    const cutoff = Date.now() - 60_000;
+    if (records) for (const record of records.values()) if (record.at < cutoff) records.delete(record.url);
+    respond([...(records?.values() || [])].reverse());
+  } else if (msg?.type === "settings") {
+    if (cornerCache?.until > Date.now()) respond({corner:cornerCache.value});
+    else {
+      askHost({type:"settings"}).then(result => {
+        const value = result?.corner || "top-right";
+        cornerCache = {value, until:Date.now() + 10_000};
+        respond({corner:value});
+      });
+      return true;
+    }
+  } else if (msg?.type === "download") {
+    const url = http(msg.url);
+    if (!url) respond({ok:false});
+    else {
+      askHost({url}).then(result => respond({ok:!!result?.ok}));
+      return true;
+    }
   }
 });

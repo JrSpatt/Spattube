@@ -49,7 +49,7 @@ public partial class MainWindow : Window
     {
         var s = App.Settings;
         _loading = true;
-        BrowserBox.SelectedIndex = Math.Clamp(s.BrowserIndex, 0, 2);
+        BrowserBox.SelectedIndex = Math.Clamp(s.BrowserIndex, 0, 3);
         FormatBox.ItemsSource = new[] { "mp4", "mkv", "webm", "mp3", "m4a", "opus" };
         FormatBox.SelectedItem = s.LastAudio ? s.LastAudioExt : s.LastVideoExt;
         HeightBox.ItemsSource = new[] { 144, 240, 360, 480, 720, 1080, 1440, 2160, 4320, s.LastHeight }.Distinct().OrderBy(x => x).ToArray();
@@ -169,6 +169,11 @@ public partial class MainWindow : Window
             var browser = (BrowserBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Chrome";
             bool opened;
             try { opened = ExtensionInstaller.OpenBrowser(browser); } catch (Exception) { opened = false; }
+            if (browser == "Firefox")
+            {
+                StatusText.Text = "Firefox eklentiler sayfasından Mozilla imzalı Spattube XPI dosyasını seç.";
+                return;
+            }
             var hint = opened ? "" : $"{browser} uzantılar sayfasını aç. ";
             StatusText.Text = hint + "Geliştirici modunu aç. “Paketlenmemiş öğe yükle” ile aşağıdaki klasörü seç. " +
                 (copied ? "Yol panoya kopyalandı." : "") + "\n" + folder + "\nÖnceden kurduysan uzantıyı yenile.";
