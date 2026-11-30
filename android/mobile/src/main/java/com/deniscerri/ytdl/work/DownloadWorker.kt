@@ -429,8 +429,7 @@ class DownloadWorker(
                                                 downloadItem.website,
                                                 downloadItem.format,
                                                 downloadItem.format.filesize,
-                                                downloadItem.id,
-                                                commandString
+                                                downloadItem.id
                                             )
                                             historyDao.insert(historyItem)
                                         }

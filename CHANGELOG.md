@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- Android güncelleme kontrolü ve indirme geçmişindeki eski başvurular kaldırılarak Kotlin derleme hataları giderildi.
+
 - Android paylaşımı kuyruğa yazılmadan önce Activity kapanmıyor ve mevcut arama kayıtları silinmiyor.
 - Android format çözümlemesi HTTPS sertifika doğrulamasını sistem kurallarıyla yapıyor.
 - Windows NativeHost, çalışan uygulama bağlantıyı kabul ettiğinde onay döndürüyor.
