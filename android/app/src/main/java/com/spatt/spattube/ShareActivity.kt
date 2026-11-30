@@ -3,9 +3,12 @@ package com.spatt.spattube
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -14,7 +17,19 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal fun downloadUrl(text: String): String? {
+    val candidate = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(text)?.value ?: return null
+    val parsed = Uri.parse(candidate)
+    return candidate.takeIf { !parsed.host.isNullOrBlank() }
+}
+
 class ShareActivity : AppCompatActivity() {
+    override fun onStart() {
+        super.onStart()
+        window.setGravity(Gravity.BOTTOM)
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
     private lateinit var url: String
     private lateinit var info: Engine.Info
     private lateinit var tvTitle: TextView
@@ -33,8 +48,8 @@ class ShareActivity : AppCompatActivity() {
         setContentView(R.layout.activity_share)
 
         val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-        url = Regex("https?://\\S+").find(text)?.value ?: run {
-            Toast.makeText(this, "Link bulunamadı", Toast.LENGTH_SHORT).show()
+        url = downloadUrl(text) ?: run {
+            Toast.makeText(this, R.string.invalid_download_link, Toast.LENGTH_SHORT).show()
             finish(); return
         }
 

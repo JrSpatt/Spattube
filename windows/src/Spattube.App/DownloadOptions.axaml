@@ -14,6 +14,7 @@
         </StackPanel>
       </Grid>
 
+      <Button Name="OpenList" Content="Oynatma listesini aç" Click="ShowPlaylist" IsVisible="False"/>
       <ProgressBar Name="Busy" IsIndeterminate="True" />
 
       <StackPanel Orientation="Horizontal" Spacing="12">

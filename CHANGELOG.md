@@ -1,5 +1,28 @@
 # Spattube değişiklikleri
 
+## v1.0 · Beta için kaynak teslimi
+
+- Android uygulaması YTDLnis v1.9.1.1 tabanına taşındı. Alt çubukta kaydırma, opak seçim göstergesi, YouTube araması, sade indirme kartı ve geliştirici ayarları eklendi.
+- Android’de ses ve video aynı İndirilenler/Spattube klasörüne kaydediliyor. Yeniden denemede kısmi indirmeler korunuyor. İlerleme bildirimlerinin ve günlük belleğinin yükü azaltıldı.
+- Windows’ta oynatma listesi için aynı anda en fazla üç öğenin seçenekleri inceleniyor. Sonuçlar listedeki sırada gösteriliyor.
+- Tarayıcı uzantısında bağlantı denetimi ve sağ tıklamayla video gönderme iyileştirildi. Oynatıcı düğmesinin konumu kaydırma sırasında ekran yenilemesiyle birlikte güncelleniyor.
+- Tek deploy betiği kaynak paketini gönderiyor. GitHub Actions aynı commit’ten Android beta APK, Windows x64 ve uzantı paketlerini hazırlıyor. Genel yayın ayrıca başlatılıyor.
+
+### Önceki Windows ve tarayıcı uzantısı çalışmaları
+
+- Yapıştırılan bağlantının seçenekleri ana pencere içinde açılır. Uzantı, YouTube bağlantısındaki oynatma listesi bilgisini korur.
+- Oynatma listesinde videolar tek tek, topluca veya sıra aralığıyla seçilebilir. İndirme öncesinde uygun kalitedeki, daha düşük kalitedeki ve erişilemeyen videolar sayılır. Kullanıcı düşük kaliteyi kabul edebilir veya bu videoları atlayabilir.
+- Liste indirmeleri aynı eşzamanlı indirme sınırında tek grup halinde izlenir. Özgün sıra numarası korunur ve liste adına klasör açılabilir. Başarısız öğeler ayrı ayrı veya topluca yeniden denenebilir.
+- Kuyrukta biçim, çözünürlük, ilerleme, hız, kalan süre ve hata nedeni görünür. Tamamlanan dosya açılabilir veya klasöründe gösterilebilir.
+- Windows ayarları seçim anında kaydedilir. Eşzamanlı indirme sayısının yanında yeniden başlatma notu, otomatik indirme açıkken tercih özeti görünür.
+- Tarayıcı uzantısı başlığındaki ünlem kurulum adımlarını açar. Video düğmesi oynatıcı dışında konumlanır, dört köşe seçilebilir ve varsayılan sağ üsttür.
+
+### Önceki Android uygulamasındaki geliştirmeler
+
+- Ana ekranda video bağlantısı yazılabiliyor veya yapıştırılabiliyor. **Bağlantıyı incele** düğmesi ve klavyenin git eylemi indirme seçeneklerini açıyor.
+- Ana ekran ve Android paylaşım menüsü aynı kaydırılabilir alt indirme panelini açıyor. Panelde ses veya video, kalite ve çıktı biçimi seçilebiliyor.
+- Geçerli bir HTTP veya HTTPS bağlantısı bulunamadığında kullanıcıya hata gösteriliyor.
+
 ## 0.2.0
 
 ### İndirmeler

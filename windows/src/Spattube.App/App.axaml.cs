@@ -88,7 +88,7 @@ public partial class App : Application
         if (url == "show") { ShowMain(); return; }
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) return;
 
-        if (Settings.SkipPopup && Settings.HasPreference)
+        if (YtDlpClient.PlaylistUrl(url) == null && Settings.SkipPopup && Settings.HasPreference)
         {
             try
             {

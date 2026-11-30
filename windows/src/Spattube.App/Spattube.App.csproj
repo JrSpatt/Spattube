@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Spattube</AssemblyName>
-    <Version>0.3</Version>
+    <Version>1.0</Version>
     <Version Condition="'$(SPATTUBE_VERSION)' != ''">$(SPATTUBE_VERSION)</Version>
     <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
     <RootNamespace>Spattube.UI</RootNamespace>

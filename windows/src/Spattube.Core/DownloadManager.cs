@@ -7,6 +7,8 @@ public class DownloadManager
 {
     public ObservableCollection<DownloadItem> Items { get; } = new();
 
+    public ObservableCollection<DownloadGroup> Groups { get; } = new();
+
     private readonly YtDlpClient _yt;
     private readonly SemaphoreSlim _sem;
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
@@ -19,12 +21,23 @@ public class DownloadManager
 
     private void Ui(Action a) { if (_ui != null) _ui.Post(_ => a(), null); else a(); }
 
-    public DownloadItem Enqueue(DownloadRequest r)
+    public DownloadItem Enqueue(DownloadRequest r, DownloadGroup? group = null)
     {
-        var it = new DownloadItem(r);
+        var it = new DownloadItem(r, Retry);
+        if (group == null) { group = new DownloadGroup(null); Groups.Insert(0, group); }
+        group.Add(it);
         Items.Insert(0, it);
         it.Completion = Task.Run(() => RunAsync(it));
         return it;
+    }
+
+    private void Retry(DownloadItem item)
+    {
+        if (!item.Failed || item.Cts.IsCancellationRequested) return;
+        item.State = "Sırada";
+        item.Progress = 0;
+        item.Error = item.Speed = item.Eta = "";
+        item.Completion = Task.Run(() => RunAsync(item));
     }
 
     public async Task StopAsync()

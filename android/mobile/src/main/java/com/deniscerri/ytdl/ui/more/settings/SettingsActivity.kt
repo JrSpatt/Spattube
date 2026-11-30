@@ -1,0 +1,166 @@
+package com.deniscerri.ytdl.ui.more.settings
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import androidx.activity.addCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.fragment.findNavController
+import androidx.preference.Preference
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.models.SearchSettingsItem
+import com.deniscerri.ytdl.database.viewmodel.SettingsViewModel
+import com.deniscerri.ytdl.databinding.ActivitySettingsBinding
+import com.deniscerri.ytdl.ui.BaseActivity
+import com.deniscerri.ytdl.ui.more.settings.search.SettingsSearchAdapter
+import com.deniscerri.ytdl.util.ApkInstallUtil
+import com.google.android.material.appbar.AppBarLayout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.lazy
+
+
+class SettingsActivity : BaseActivity(), SettingHost {
+    var context: Context? = null
+    private lateinit var settingViewModel: SettingsViewModel
+    private lateinit var navController: NavController
+    private lateinit var searchAdapter: SettingsSearchAdapter
+
+    private lateinit var installLauncher: ActivityResultLauncher<Intent>
+
+    override fun findPref(key: String): Preference? {
+        return settingViewModel.settingsFlow.value.first.find { it.preference.key == key }?.preference
+    }
+    @SuppressLint("NotifyDataSetChanged")
+    override fun refreshUI() {
+        Unit
+    }
+    override fun getHostContext() = this
+    override fun getAppInstallLauncher() = installLauncher
+    override val activityResultDelegate = PreferenceActivityResultDelegate(this)
+    override val hostViewModelStoreOwner by lazy {
+        this
+    }
+    override val hostLifecycleOwner by lazy {
+        this
+    }
+    override val hostView: View? by lazy {
+        binding.root
+    }
+    override fun requestGetParentFragmentManager() = supportFragmentManager
+    override fun requestRecreateActivity() = this.recreate()
+    override fun requestNavigate(id: Int) {
+        closeSearchView()
+        navController.navigate(id)
+    }
+
+    private val xmlToNavId = mapOf(
+        R.xml.general_preferences to R.id.appearanceSettingsFragment,
+        R.xml.folders_preference to R.id.folderSettingsFragment,
+        R.xml.temporary_files_preferences to R.id.temporaryFilesFragment,
+        R.xml.downloading_preferences to R.id.downloadSettingsFragment,
+        R.xml.processing_preferences to R.id.processingSettingsFragment,
+        R.xml.updating_preferences to R.id.updateSettingsFragment,
+        R.xml.ytdlp_update_preferences to R.id.ytdlpUpdateSettingsFragment,
+        R.xml.app_update_preferences to R.id.appUpdateSettingsFragment,
+        R.xml.advanced_preferences to R.id.advancedSettingsFragment,
+    )
+    fun getDestinationIdForXml(xmlRes: Int): Int = xmlToNavId[xmlRes] ?: R.id.mainSettingsFragment
+
+    lateinit var binding: ActivitySettingsBinding
+    public override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        context = baseContext
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        settingViewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
+        setContentView(binding.root)
+
+        installLauncher = ApkInstallUtil.registerInstallLauncher(this)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.appBar) { v, insets ->
+            val topInset = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars()
+            ).top
+
+            v.setPadding(
+                v.paddingLeft,
+                topInset,
+                v.paddingRight,
+                v.paddingBottom
+            )
+
+            insets
+        }
+
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.frame_layout) as NavHostFragment
+        navController = navHostFragment.findNavController()
+
+        val listener =
+            NavController.OnDestinationChangedListener { controller, destination, arguments ->
+                if (destination.id == R.id.mainSettingsFragment) {
+                    if (binding.collapsingToolbar.title != getString(R.string.settings)) {
+                        changeTopAppbarTitle(getString(R.string.settings), false)
+                        Unit
+                    }
+                }
+            }
+
+        navController.addOnDestinationChangedListener(listener)
+        binding.settingsToolbar.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
+        onBackPressedDispatcher.addCallback(this) {
+            if (binding.searchView.isShowing) {
+                binding.searchView.hide()
+            } else if (navController.currentDestination?.id == R.id.mainSettingsFragment) {
+                navController.popBackStack()
+                finishAndRemoveTask()
+            } else {
+                navController.navigateUp()
+            }
+        }
+
+
+
+        binding.searchBar.isVisible = false
+        ApkInstallUtil.registerShizukuPermissionListener()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        ApkInstallUtil.unregisterShizukuPermissionListener()
+    }
+
+    override fun onResume() {
+        refreshUI()
+        super.onResume()
+    }
+
+    fun closeSearchView() {
+        binding.searchView.hide()
+    }
+
+    fun changeTopAppbarTitle(text: String, hideSearch: Boolean = true) {
+        if (this::binding.isInitialized) binding.collapsingToolbar.title = text
+        binding.searchBar.isVisible = false
+    }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/downloading">
+        <SwitchPreferenceCompat android:widgetLayout="@layout/preferece_material_switch" app:defaultValue="true" android:icon="@drawable/ic_card" android:key="download_card" app:summary="@string/download_card_summary" app:title="@string/show_download_card" />
+        <SwitchPreferenceCompat android:widgetLayout="@layout/preferece_material_switch" app:defaultValue="false" android:icon="@drawable/ic_speed" android:key="quick_download" app:summary="@string/quick_download_summary" app:title="@string/quick_download_title" />
+        <SwitchPreferenceCompat android:widgetLayout="@layout/preferece_material_switch" app:defaultValue="false" android:icon="@drawable/ic_download_type" android:key="remember_download_type" app:summary="@string/remember_download_type_summary" app:title="@string/remember_download_type" />
+        <SeekBarPreference android:defaultValue="4" android:icon="@drawable/ic_lines" android:max="25" app:key="concurrent_fragments" app:min="1" app:showSeekBarValue="true" app:summary="@string/concurrent_fragments_summary" app:title="@string/concurrent_fragments" />
+        <SeekBarPreference android:defaultValue="1" android:icon="@drawable/ic_concurrent_downloads" android:max="10" app:key="concurrent_downloads" app:min="1" app:showSeekBarValue="true" app:summary="@string/concurrent_downloads_summary" app:title="@string/concurrent_downloads" />
+        <SwitchPreferenceCompat android:widgetLayout="@layout/preferece_material_switch" app:defaultValue="false" android:icon="@drawable/ic_speed" android:key="aria2" app:summary="@string/aria2_summary" android:disableDependentsState="true" app:title="aria2c" />
+    </PreferenceCategory>
+    <Preference app:icon="@drawable/baseline_reset_tv_24" app:key="reset_preferences" android:summary="@string/reset_preferences_in_screen" app:title="@string/reset" />
+</PreferenceScreen>

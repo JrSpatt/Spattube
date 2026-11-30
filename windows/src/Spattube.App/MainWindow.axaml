@@ -2,7 +2,27 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Spattube.UI.MainWindow"
         Title="Spattube" Icon="/Assets/icon.png" Width="780" Height="540" MinWidth="560" MinHeight="380">
-  <Grid><TabControl Margin="20">
+  <Window.Resources>
+<DataTemplate x:Key="QueueItem">
+                <Border Padding="12" Margin="0,0,0,6" CornerRadius="12" Background="#22FFFFFF">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="5">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Quality}" Opacity="0.75" FontSize="12"/>
+                      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" />
+                      <TextBlock Text="{Binding StatusText}" Opacity="0.65" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
+                      <Button Content="İptal" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" />
+                      <Button Content="Tekrar dene" Command="{Binding RetryCommand}" IsVisible="{Binding Failed}"/>
+                      <Button Content="Dosyayı aç" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsDone}"/>
+                      <Button Content="Klasörde göster" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsDone}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+  </Window.Resources>
+  <Grid><TabControl Name="Tabs" Margin="20">
 
     <TabItem Header="İndirmeler">
       <DockPanel Margin="0,10,0,0">
@@ -16,28 +36,21 @@
         <ScrollViewer>
           <ItemsControl Name="DownloadList">
             <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="12" Margin="0,0,0,6" CornerRadius="12" Background="#22FFFFFF">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="5">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" />
-                      <TextBlock Text="{Binding StatusText}" Opacity="0.65" FontSize="12" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
-                      <Button Content="İptal" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" />
-                      <Button Content="Klasör" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsDone}" />
-                    </StackPanel>
-                  </Grid>
-                </Border>
-              </DataTemplate>
+              <DataTemplate><StackPanel>
+                <ItemsControl IsVisible="{Binding !IsPlaylist}" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource QueueItem}"/>
+                <Expander IsVisible="{Binding IsPlaylist}" Header="{Binding Summary}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                  <StackPanel><Button Content="Başarısızları yeniden dene" IsVisible="{Binding HasErrors}" Command="{Binding RetryFailed}"/>
+                    <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource QueueItem}"/>
+                  </StackPanel>
+                </Expander>
+              </StackPanel></DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
       </DockPanel>
     </TabItem>
 
-    <TabItem Header="Ayarlar">
+    <TabItem Name="SettingsTab" Header="Ayarlar">
       <ScrollViewer>
         <StackPanel Spacing="12" Margin="4,14,4,4" MaxWidth="680" HorizontalAlignment="Stretch">
           <Border CornerRadius="14" Background="#202229" Padding="18"><StackPanel Spacing="10">
@@ -48,28 +61,33 @@
           <StackPanel Orientation="Horizontal" Spacing="10">
             <TextBlock Text="Aynı anda indirme:" VerticalAlignment="Center" />
             <NumericUpDown Name="ParBox" Minimum="1" Maximum="6" Width="120" FormatString="0" />
+            <TextBlock Text="Yeniden başlatma gerekir" FontSize="11" Opacity="0.65" VerticalAlignment="Center"/>
           </StackPanel>
           <CheckBox Name="AriaChk" Content="aria2c ile hızlandır (çoklu bağlantı)" />
           <CheckBox Name="AutoChk" Content="Motoru otomatik güncelle (günde bir ve hata olunca)" />
           <CheckBox Name="AskChk" Content="Uzantıdan indirirken seçenekleri sor" />
+          <TextBlock Name="Preference" Opacity="0.74"/>
           <TextBlock Text="Otomatik indirme tercihi" FontWeight="SemiBold"/>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="Biçim" VerticalAlignment="Center"/><ComboBox Name="FormatBox"/><TextBlock Text="Çözünürlük (p)" VerticalAlignment="Center"/><ComboBox Name="HeightBox"/>
           </StackPanel>
           </StackPanel></Border><Border CornerRadius="14" Background="#202229" Padding="18"><StackPanel Spacing="10"><TextBlock Text="Pencere davranışı" FontWeight="SemiBold"/>
           <CheckBox Name="MinimizeChk" Content="Kapat düğmesine basınca simge durumuna küçült"/>
-          <TextBlock Text="Video üzerindeki uzantı düğmesi" FontWeight="SemiBold"/>
+          <TextBlock Text="Videonun dışındaki düğme konumu" FontWeight="SemiBold"/>
           <ComboBox Name="CornerBox"/>
 
           </StackPanel></Border>
-          <Button Classes="accent" Content="Kaydet" Click="Save_Click" HorizontalAlignment="Left" />
+
 
           <Separator />
           <TextBlock Name="VerText" Text="Motor sürümü: …" />
           <Button Name="BtnUpdate" Content="Motoru şimdi güncelle" Click="Update_Click" HorizontalAlignment="Left" />
 
           <Separator />
-          <TextBlock Text="Tarayıcı uzantısı" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <TextBlock Text="Tarayıcı uzantısı" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            <Button Content="!" Width="25" Height="25" CornerRadius="13" Padding="0" HorizontalContentAlignment="Center" ToolTip.Tip="Kurulum yardımı" AutomationProperties.Name="Uzantı kurulum yardımı" Click="ShowHelp"/>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <ComboBox Name="BrowserBox" SelectedIndex="0" MinWidth="115">
               <ComboBoxItem Content="Chrome" /><ComboBoxItem Content="Edge" /><ComboBoxItem Content="Brave" />
@@ -82,6 +100,6 @@
     </TabItem>
   </TabControl>
   <Border Name="Overlay" IsVisible="False" Background="#99000000">
-    <ContentControl Name="OptionsHost" Width="440" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    <ScrollViewer VerticalAlignment="Center"><ContentControl Name="OptionsHost" Width="440" HorizontalAlignment="Center"/></ScrollViewer>
   </Border></Grid>
 </Window>

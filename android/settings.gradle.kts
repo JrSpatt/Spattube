@@ -4,3 +4,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Spattube"
 include(":app")
+
+project(":app").projectDir = file("mobile")

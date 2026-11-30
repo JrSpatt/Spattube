@@ -19,14 +19,24 @@ public class DownloadItem : ObservableObject
     private string _error = "";
     private string _filePath = "";
 
-    public DownloadItem(DownloadRequest r)
+    public DownloadItem(DownloadRequest r, Action<DownloadItem>? retry = null)
     {
         Request = r;
         _title = r.Url;
         CancelCommand = new RelayCommand(() => Cts.Cancel());
         OpenFolderCommand = new RelayCommand(OpenFolder);
+        RetryCommand = new RelayCommand(() => retry?.Invoke(this));
+        OpenFileCommand = new RelayCommand(() =>
+        {
+            try { if (File.Exists(FilePath)) Process.Start(new ProcessStartInfo(FilePath) { UseShellExecute = true }); }
+            catch (Exception ex) { Error = ex.Message; }
+        });
     }
 
+    public bool Failed => State == "Hata";
+    public string Quality => Request.Audio ? Request.Ext.ToUpperInvariant() : $"{Request.Height}p · {Request.Ext.ToUpperInvariant()}";
+    public ICommand OpenFileCommand { get; }
+    public ICommand RetryCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand OpenFolderCommand { get; }
 
@@ -49,6 +59,7 @@ public class DownloadItem : ObservableObject
 
     private void Refresh()
     {
+        OnPropertyChanged(nameof(Failed));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsDone));
         OnPropertyChanged(nameof(StatusText));

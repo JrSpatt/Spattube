@@ -21,24 +21,14 @@ Uygulama güncellendiğinde yüklü uzantı aynı klasörde yenilenir. Tarayıc�
 
 ## Android
 
-Android 10 ve üzerindeki ARM cihazlarda YouTube’dan **Paylaş → Spattube**’u seç. Açılan pencerede video veya ses ayarlarını seçip **İndir**’e dokun. Aynı anda iki indirme çalışır. Android 13 ve üzerinde bildirim izni verilince her indirme için ilerleme ve **İptal** düğmesi görünür.
+Android 10 ve üzeri ARM cihazlarda bağlantıyı **Paylaş → Spattube** ile açabilir veya ana sayfada YouTube araması yapabilirsin. Alt çubukta parmağını yatay kaydırarak sekme değiştir. İndirme kartından ses veya video biçimini seç. Her iki tür de **İndirilenler/Spattube** klasörüne kaydedilir. Eşzamanlı indirme sayısı başlangıçta birdir.
 
-Videolar **İndirilenler/Spattube**, sesler **Müzik/Spattube** klasörüne kaydedilir. Paylaşım başarısız olduğunda uygulama motoru güncelleyip bir kez daha dener. Ana ekrandan güncellemeyi elle de başlatabilirsin.
+Android uygulaması YTDLnis v1.9.1.1 tabanlıdır. Kaynak sürümü ve atıf [UPSTREAM.md](android/mobile/UPSTREAM.md), lisans [GPLv3](android/mobile/LICENSE) dosyasındadır. Ayar kararları [Android ayar listesinde](ANDROID-AYAR-KARARLARI.md) kayıtlıdır.
 
-## Kaynaktan derleme
+## v1.0 beta derlemesi
 
-| Bileşen | Gerekenler | Komut |
-| --- | --- | --- |
-| Windows x64 | .NET 8 SDK, PowerShell | Proje kökünde `./windows/build.ps1` |
-| Android | JDK 17, Gradle 8.9, Android SDK 35 | `android` içinde `gradle :app:assembleRelease` |
-| Tarayıcı uzantısı | Chrome, Edge veya Brave | `extension` klasörü doğrudan yüklenir |
+1. Teslim edilen **Spattube-Kaynak-v1.0.zip** ve **deploy.bat** dosyalarını aynı klasörde tut. Windows’ta Git ve depoya yazma yetkisi olan GitHub oturumu gerekir.
+2. **deploy.bat** dosyasını çalıştır. Betik ZIP’in SHA-256 değerini ve hedef dalın sürümünü denetler. Kaynakları JrSpatt/Spattube deposunun main dalına gönderir. GitHub Actions bu push ile derlemeyi başlatır.
+3. [GitHub Actions](https://github.com/JrSpatt/Spattube/actions/workflows/release.yml) sayfasında gönderdiğin commit’in çalışmasını aç. Başarılı işlerin **Artifacts** bölümünden Android beta APK’sını, Windows x64 paketini ve tarayıcı uzantısını alabilirsin. Aynı çalışmayı tekrarlamak için **Re-run jobs** kullanılabilir.
 
-Windows çıktısı `windows/dist`, APK çıktısı `android/app/build/outputs/apk/release` altındadır. Android’in yt-dlp, FFmpeg ve aria2c paketleri `0.18.1` sürümüne sabitlenmiştir. QuickJS kütüphane paketinde gelir.
-
-## GitHub sürümü
-
-Kaynak ZIP’i ile deploy.bat dosyasını aynı klasöre koyup betiği çalıştır. Git, GitHub oturumu gerektirebilir. Betik main dalına push eder. Yalnızca not içeren commit’lerde mesajına `[skip ci]` ekleyebilirsin.
-
-Actions son yayımlanan v0.x sürümünden bir sonraki numarayı alır. Başlangıç v0.2, ilk yayın v0.3 olur. APK, Windows ve uzantı paketleri başarılı olunca aynı commit etiketlenir ve üç dosya tek release altında yayımlanır. Android versionCode, sürümdeki x değeridir.
-
-Android imzası için KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS ve KEY_PASSWORD secret’larını tanımla. Eksik imza bilgisi yayını durdurur. APK güncellemelerinde aynı keystore kullanılmalıdır.
+Beta APK’sının uygulama kimliği com.spatt.spattube.beta olduğundan kararlı sürümle birlikte kurulabilir. Genel yayın ayrı bir işlemdir. main üzerinde elle başlatılan iş akışında publish seçildiğinde, imza bilgileri mevcutsa ve üç bileşen de başarılıysa v1.0 sürümü yayımlanır. Android yayın anahtarı için KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS ve KEY_PASSWORD depo sırları kullanılır.

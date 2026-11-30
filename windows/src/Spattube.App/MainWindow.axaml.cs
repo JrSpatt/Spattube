@@ -9,12 +9,32 @@ namespace Spattube.UI;
 
 public partial class MainWindow : Window
 {
+    private bool _loading;
     public MainWindow()
     {
         InitializeComponent();
-        DownloadList.ItemsSource = App.Manager.Items;
+        DownloadList.ItemsSource = App.Manager.Groups;
         LoadSettings();
 
+        ParBox.ValueChanged += (_, _) => SaveSettings();
+        foreach (var box in new[] { AskChk, MinimizeChk, AriaChk, AutoChk })
+            box.IsCheckedChanged += (_, _) => SaveSettings();
+        foreach (var box in new[] { FormatBox, HeightBox, CornerBox, BrowserBox })
+            box.SelectionChanged += (_, _) => SaveSettings();
+        Tabs.SelectionChanged += (_, e) => { if (e.Source == Tabs && SettingsTab.IsSelected) LoadSettings(); };
+        UrlBox.PastingFromClipboard += async (_, e) =>
+        {
+            if (Clipboard == null) return;
+            e.Handled = true;
+            try
+            {
+                if (await Clipboard.GetTextAsync() is not string pasted) return;
+                UrlBox.SelectedText = pasted.Trim();
+                if (Uri.TryCreate(UrlBox.Text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                    Go_Click(this, new RoutedEventArgs());
+            }
+            catch (Exception ex) { Footer.Text = ex.Message; }
+        };
         App.Tools.Status += s => Dispatcher.UIThread.Post(() => Footer.Text = s);
         Opened += async (_, _) => await RefreshVersion();
         Closing += (_, e) =>
@@ -28,6 +48,8 @@ public partial class MainWindow : Window
     private void LoadSettings()
     {
         var s = App.Settings;
+        _loading = true;
+        BrowserBox.SelectedIndex = Math.Clamp(s.BrowserIndex, 0, 2);
         FormatBox.ItemsSource = new[] { "mp4", "mkv", "webm", "mp3", "m4a", "opus" };
         FormatBox.SelectedItem = s.LastAudio ? s.LastAudioExt : s.LastVideoExt;
         HeightBox.ItemsSource = new[] { 144, 240, 360, 480, 720, 1080, 1440, 2160, 4320, s.LastHeight }.Distinct().OrderBy(x => x).ToArray();
@@ -40,13 +62,15 @@ public partial class MainWindow : Window
         AriaChk.IsChecked = s.UseAria2;
         AutoChk.IsChecked = s.AutoUpdate;
         AskChk.IsChecked = !s.SkipPopup;
+        _loading = false;
+        UpdateSummary();
     }
 
     private static readonly string[] Corners = { "top-right", "top-left", "bottom-right", "bottom-left" };
     private async void ChooseFolder(object? sender, RoutedEventArgs e)
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "İndirme klasörünü seç" });
-        if (folders.FirstOrDefault()?.TryGetLocalPath() is string path) DirBox.Text = path;
+        if (folders.FirstOrDefault()?.TryGetLocalPath() is string path) { DirBox.Text = path; SaveSettings(); }
     }
 
     private async Task RefreshVersion()
@@ -70,8 +94,18 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter) Go_Click(sender, e);
     }
 
-    private void Save_Click(object? sender, RoutedEventArgs e)
+    private void UpdateSummary()
     {
+        var s = App.Settings;
+        HeightBox.IsEnabled = !s.LastAudio;
+        Preference.IsVisible = s.SkipPopup;
+        Preference.Text = s.LastAudio ? $"Ses · {s.LastAudioExt.ToUpperInvariant()}" :
+            $"Video · {s.LastVideoExt.ToUpperInvariant()} · {s.LastHeight}p";
+    }
+
+    private void SaveSettings()
+    {
+        if (_loading || CornerBox.SelectedIndex < 0) return;
         var s = App.Settings;
         if (!string.IsNullOrWhiteSpace(DirBox.Text)) s.DownloadDir = DirBox.Text.Trim();
         s.MaxParallel = (int)(ParBox.Value ?? 2);
@@ -87,8 +121,29 @@ public partial class MainWindow : Window
             if (s.LastAudio) s.LastAudioExt = format; else s.LastVideoExt = format;
             s.LastHeight = height;
         }
-        s.Save();
-        StatusText.Text = "Kaydedildi. (Aynı anda indirme sayısı uygulama yeniden başlayınca geçerli olur.)";
+        s.BrowserIndex = BrowserBox.SelectedIndex;
+        UpdateSummary();
+        try { s.Save(); }
+        catch (Exception ex) { StatusText.Text = "Ayar kaydedilemedi. " + ex.Message; }
+    }
+
+    private void ShowHelp(object? sender, RoutedEventArgs e)
+    {
+        var close = new Button { Content = "Kapat" };
+        close.Click += (_, _) => { Overlay.IsVisible = false; OptionsHost.Content = null; };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(new TextBlock { Text = "Uzantı nasıl kurulur?", FontSize = 19 });
+        foreach (var line in new[] {
+            "1. Tarayıcını seç ve Uzantıyı kur düğmesine bas. Uzantı klasörünün yolu panoya kopyalanır.",
+            "2. Açılan uzantılar sayfasında Geliştirici modu seçeneğini aç.",
+            "3. Paketlenmemiş öğe yükle düğmesine bas. Kopyalanan yolu yapıştır ve klasörü seç.",
+            "Önceden kurduysan güncellemeden sonra uzantının Yenile düğmesine bas." })
+            panel.Children.Add(new TextBlock { Text = line, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        panel.Children.Add(close);
+        OptionsHost.Content = new Border { Background = Avalonia.Media.Brush.Parse("#23252B"), Padding = new Avalonia.Thickness(18),
+            CornerRadius = new Avalonia.CornerRadius(14), Child = panel };
+        Overlay.IsVisible = true;
+        close.Focus();
     }
 
     private async void Update_Click(object? sender, RoutedEventArgs e)

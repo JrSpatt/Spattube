@@ -1,23 +1,16 @@
 // Spattube — arka plan: linki Native Messaging ile masaüstü uygulamasına gönderir.
 const HOST = "com.spattube.host";
 
-function cleanUrl(u) {
-  try {
-    const x = new URL(u);
-    // Playlist/zaman damgası eklerini at, sadece videoyu al
-    if (/(^|\.)youtube\.com$/.test(x.hostname) && x.pathname === "/watch") {
-      const v = x.searchParams.get("v");
-      if (v) return `https://www.youtube.com/watch?v=${v}`;
-    }
-    return u;
-  } catch {
-    return u;
-  }
-}
-
 function sendToApp(url) {
+  try {
+    const parsed = new URL(url);
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password)
+      return Promise.resolve(false);
+  } catch {
+    return Promise.resolve(false);
+  }
   return new Promise((resolve) => {
-    chrome.runtime.sendNativeMessage(HOST, { url: cleanUrl(url) }, (res) => {
+    chrome.runtime.sendNativeMessage(HOST, { url }, (res) => {
       if (chrome.runtime.lastError) {
         console.warn("Spattube:", chrome.runtime.lastError.message);
         resolve(false);
@@ -43,7 +36,8 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const url = info.linkUrl || info.pageUrl || (tab && tab.url);
+  const mediaUrl = /^https?:\/\//i.test(info.srcUrl || "") ? info.srcUrl : null;
+  const url = info.linkUrl || mediaUrl || info.pageUrl || (tab && tab.url);
   if (!url) return;
   const ok = await sendToApp(url);
   if (tab) badge(ok, tab.id);

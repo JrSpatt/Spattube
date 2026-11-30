@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Spattube.UI.PlaylistOptions">
+  <Border Padding="16" CornerRadius="14" Background="#23252B">
+    <StackPanel Spacing="8">
+      <TextBlock Name="Heading" Text="Oynatma listesi" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <StackPanel Name="Editor" Spacing="6" IsEnabled="False">
+        <Grid ColumnDefinitions="*,Auto"><TextBox Name="RangeBox" Watermark="Sıra aralığı: 1-5, 8, 12"/><Button Grid.Column="1" Content="Seç" Click="SelectRange"/></Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Tümünü seç" Click="SelectAll"/><Button Content="Seçimi temizle" Click="SelectNone"/></StackPanel>
+        <ScrollViewer Height="145"><ItemsControl Name="Videos"><ItemsControl.ItemTemplate><DataTemplate>
+          <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/></CheckBox>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+        <StackPanel Orientation="Horizontal" Spacing="8"><ComboBox Name="Format" SelectionChanged="FormatChanged"/><ComboBox Name="Quality"/></StackPanel>
+        <CheckBox Name="Folder" Content="Liste adıyla klasör oluştur" IsChecked="True"/>
+      </StackPanel>
+      <TextBlock Name="Status" Text="Liste alınıyor…" TextWrapping="Wrap"/>
+      <ComboBox Name="Fallback" IsVisible="False" SelectionChanged="FallbackChanged"/>
+      <WrapPanel><Button Content="Kapat" Click="CloseClick"/><Button Name="Back" Content="Düzenle" Click="EditAgain" IsVisible="False"/><Button Name="Next" IsEnabled="False" Classes="accent" Content="Seçimi kontrol et" Click="Proceed"/></WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

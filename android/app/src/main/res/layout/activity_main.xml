@@ -8,6 +8,20 @@
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="Spattube" android:textSize="28sp" android:textStyle="bold" />
 
+    <EditText android:id="@+id/etLink"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="@string/download_link"
+        android:inputType="textUri"
+        android:imeOptions="actionGo"
+        android:maxLines="1" />
+
+    <Button android:id="@+id/btnInspect"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/inspect_link" />
+
     <TextView android:id="@+id/tvInfo" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textSize="15sp" />
 

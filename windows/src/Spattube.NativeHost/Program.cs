@@ -27,7 +27,7 @@ while (true)
             ok = true;
         }
         else if (doc.RootElement.TryGetProperty("url", out var value) && value.GetString() is string url &&
-                 Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https"))
+                 Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") && u.UserInfo.Length == 0 && !url.Any(char.IsControl))
         {
             ok = await Forward(url);
         }

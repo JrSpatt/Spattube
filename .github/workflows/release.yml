@@ -1,39 +1,28 @@
-name: Spattube release
+name: Spattube v1.0
 
 on:
   push:
-    branches: [main]
+    branches: ['main']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish signed v1.0 from main'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: spattube-main-release
+  group: spattube-v1-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  RELEASE_TAG: v1.0
+
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.next.outputs.tag }}
-    steps:
-      - id: next
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          releases=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")
-          existing=$(jq -r --arg sha "$GITHUB_SHA" '[.[][] | select(.draft == false and .target_commitish == $sha) | .tag_name | select(test("^v0[.][0-9]+$"))][0] // empty' <<< "$releases")
-          if [[ -n "$existing" ]]; then
-            echo "tag=$existing" >> "$GITHUB_OUTPUT"
-          else
-            next=$(jq '[2, (.[][] | select(.draft == false) | .tag_name | select(test("^v0[.][0-9]+$")) | split(".")[1] | tonumber)] | max + 1' <<< "$releases")
-            echo "tag=v0.$next" >> "$GITHUB_OUTPUT"
-          fi
   android:
-    env:
-      RELEASE_TAG: ${{ needs.version.outputs.tag }}
-    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,11 +42,19 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.14.3'
+      - name: Beta APK derle
+        if: ${{ !inputs.publish }}
+        working-directory: android
+        env:
+          SPATTUBE_CODE: '10000'
+          SPATTUBE_VERSION: '1.0'
+        run: gradle --no-daemon :app:assembleDebug
       - name: Release APK derle ve imzala
+        if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
         id: apk
         working-directory: android
         shell: bash
@@ -79,7 +76,7 @@ jobs:
             exit 1
           fi
           unset KEYSTORE_BASE64
-          export SPATTUBE_VERSION="${RELEASE_TAG#v}" SPATTUBE_CODE="${RELEASE_TAG#v0.}"
+          export SPATTUBE_VERSION="${RELEASE_TAG#v}" SPATTUBE_CODE="$((10000 + ${RELEASE_TAG#v1.}))"
           gradle --no-daemon :app:assembleRelease
       - name: İmzayı ve önceki sürümle uyumunu doğrula
         shell: bash
@@ -90,12 +87,16 @@ jobs:
           set -euo pipefail
           mkdir -p out
           apk="out/Spattube-$RELEASE_TAG.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          variant=debug
+          if [[ "$SIGNING" == release ]]; then variant=release; fi
+          apks=(android/mobile/build/outputs/apk/"$variant"/*.apk)
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" "$apk"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           fingerprint() { awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }'; }
           current=$("$signer" verify --print-certs "$apk" | fingerprint)
           test -n "$current"
-          if [[ "$SIGNING" == debug ]]; then exit 0; fi
+          if [[ "$SIGNING" != release ]]; then exit 0; fi
           releases=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")
           previous=$(jq -r '[.[][] | select(.draft == false) | .assets[] | select(.name | startswith("Spattube-") and endswith(".apk"))][0].id // empty' <<< "$releases")
           if [[ -n "$previous" ]]; then
@@ -116,9 +117,6 @@ jobs:
           if-no-files-found: error
 
   windows:
-    env:
-      RELEASE_TAG: ${{ needs.version.outputs.tag }}
-    needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -143,9 +141,6 @@ jobs:
           if-no-files-found: error
 
   extension:
-    env:
-      RELEASE_TAG: ${{ needs.version.outputs.tag }}
-    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -166,13 +161,13 @@ jobs:
           if-no-files-found: error
 
   release:
-    env:
-      RELEASE_TAG: ${{ needs.version.outputs.tag }}
-    needs: [version, android, windows, extension]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' }}
+    needs: [android, windows, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: release
@@ -182,6 +177,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           tag_name: ${{ env.RELEASE_TAG }}
           name: Spattube ${{ env.RELEASE_TAG }}
+          body_path: CHANGELOG.md
           fail_on_unmatched_files: true
           files: |
             release/Spattube-${{ env.RELEASE_TAG }}.apk

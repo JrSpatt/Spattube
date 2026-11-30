@@ -24,8 +24,23 @@ public partial class DownloadOptions : UserControl
     {
         _url = url;
         InitializeComponent();
-        Loaded += async (_, _) => await LoadAsync();
+        var listUrl = YtDlpClient.PlaylistUrl(url);
+        OpenList.IsVisible = listUrl != null;
+        if (listUrl != null) BtnDl.Content = "Bu videoyu indir";
+        if (listUrl != null && new Uri(url).AbsolutePath.TrimEnd('/') == "/playlist")
+            ShowPlaylist(this, new RoutedEventArgs());
+        else Loaded += async (_, _) => await LoadAsync();
         DetachedFromVisualTree += (_, _) => _closed.Cancel();
+    }
+
+    private void ShowPlaylist(object? sender, RoutedEventArgs e)
+    {
+        var url = YtDlpClient.PlaylistUrl(_url);
+        if (url == null) return;
+        _closed.Cancel();
+        var panel = new PlaylistOptions(url);
+        panel.Dismissed += () => Dismissed?.Invoke();
+        Content = panel;
     }
 
     private async Task LoadAsync()

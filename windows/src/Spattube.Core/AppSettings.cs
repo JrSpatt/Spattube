@@ -12,6 +12,7 @@ public class AppSettings
     public DateTime LastUpdate { get; set; } = DateTime.MinValue;
 
     // Mini pencere hafızası
+    public int BrowserIndex { get; set; }
     public bool MinimizeOnClose { get; set; } = true;
     public string ButtonCorner { get; set; } = "top-right";
     public bool HasPreference { get; set; }

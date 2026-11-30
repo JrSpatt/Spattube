@@ -5,7 +5,8 @@ using System.Text.Json;
 
 namespace Spattube.Core;
 
-public record DownloadRequest(string Url, bool Audio, int Height, string Ext, bool AllowLower = false);
+public record DownloadRequest(string Url, bool Audio, int Height, string Ext, bool AllowLower = false, int? Index = null, string? Subdirectory = null);
+public record PlaylistEntry(int Index, string Title, string Url);
 public record VideoInfo(string Title, string? Thumbnail, string? Uploader, double? Duration, List<int> Heights, bool HasAudio);
 
 public class YtDlpClient(ToolManager tools, AppSettings settings)
@@ -86,6 +87,34 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     private static string Failure(string error, string? updateError) =>
         updateError is null ? error : $"{error}\nMotor güncellenemedi. {updateError}";
 
+    public static string? PlaylistUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        var host = uri.IdnHost;
+        if (!(host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) || host == "youtu.be")) return null;
+        var list = System.Web.HttpUtility.ParseQueryString(uri.Query)["list"];
+        return string.IsNullOrWhiteSpace(list) ? null : "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
+    }
+
+    public async Task<(string Title, List<PlaylistEntry> Entries)> GetPlaylistAsync(string url, CancellationToken ct)
+    {
+        await tools.EnsureAsync(ct);
+        var json = await RunAsync(["--flat-playlist", "--yes-playlist", "-J", "--no-warnings", "--", url], ct);
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var entries = new List<PlaylistEntry>();
+        int ordinal = 0;
+        foreach (var e in root.GetProperty("entries").EnumerateArray())
+        {
+            ordinal++;
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("id", out var id) || id.GetString() is not string video) continue;
+            var index = e.TryGetProperty("playlist_index", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out var number) ? number : ordinal;
+            var title = e.TryGetProperty("title", out var t) ? t.GetString() : null;
+            entries.Add(new(index, title ?? video, "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(video)));
+        }
+        return (root.TryGetProperty("title", out var name) ? name.GetString() ?? "Liste" : "Liste", entries);
+    }
+
     public async Task<VideoInfo> GetInfoAsync(string url, CancellationToken ct = default)
     {
         await tools.EnsureAsync(ct);
@@ -128,6 +157,14 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     {
         await tools.EnsureAsync(ct);
         var target = Path.GetFullPath(settings.DownloadDir);
+        if (request.Subdirectory is { } sub)
+        {
+            var safe = string.Concat(sub.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            safe = safe[..Math.Min(80, safe.Length)].Trim().TrimEnd('.');
+            if (safe.Length == 0) safe = "Liste";
+            if (System.Text.RegularExpressions.Regex.IsMatch(safe, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])([.]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) safe = "_" + safe;
+            target = Path.Combine(target, safe);
+        }
         Directory.CreateDirectory(target);
         var useAria = settings.UseAria2 && File.Exists(tools.Aria2);
         async Task<string> Attempt(bool fast)
@@ -172,7 +209,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
             "--no-simulate", "--newline", "--progress", "--color", "never", "--no-playlist",
             "--playlist-end", "1", "--match-filter", "!playlist_index", "--no-mtime", "--windows-filenames", "--embed-metadata", "-N", "8",
             "--ffmpeg-location", tools.ToolsDir, "--js-runtimes", "deno:" + tools.Deno,
-            "-P", dir, "-o", "%(title).140B [%(id)s].%(ext)s",
+            "-P", dir, "-o", (r.Index is int index ? $"{index:D2} - " : "") + "%(title).140B [%(id)s].%(ext)s",
             "--progress-template", "download:PRG|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
             "--print", "before_dl:TTL|%(title)j", "--print", "after_move:FIL|%(filepath)j"
         };

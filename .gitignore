@@ -16,3 +16,9 @@ dist/
 # Diğer
 *.log
 .DS_Store
+.kotlin/
+/teslim/
+/Kur.ps1
+/Beta-Gonder.ps1
+__pycache__/
+*.pyc
