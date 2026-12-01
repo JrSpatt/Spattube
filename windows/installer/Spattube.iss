@@ -29,9 +29,9 @@ Source: "..\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs creat
 Name: "{group}\Spattube"; Filename: "{app}\Spattube.exe"
 
 [Tasks]
-Name: chrome; Description: "Chrome uzantı sayfasını aç"; Flags: unchecked; Check: HasChrome
-Name: edge; Description: "Edge uzantı sayfasını aç"; Flags: unchecked; Check: HasEdge
-Name: brave; Description: "Brave uzantı sayfasını aç"; Flags: unchecked; Check: HasBrave
+Name: chrome; Description: "Chrome’da kurulum rehberini aç"; Flags: unchecked; Check: HasChrome
+Name: edge; Description: "Edge’de kurulum rehberini aç"; Flags: unchecked; Check: HasEdge
+Name: brave; Description: "Brave’de kurulum rehberini aç"; Flags: unchecked; Check: HasBrave
 Name: firefox; Description: "Firefox eklenti sayfasını aç"; Flags: unchecked; Check: HasFirefox
 
 [Run]

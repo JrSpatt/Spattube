@@ -32,6 +32,7 @@ import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.Extensions.fixYtdlpPath
 import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
+import com.deniscerri.ytdl.util.DownloadStageText
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.WorkerEventBus
@@ -241,6 +242,10 @@ class DownloadWorker(
                             dao.update(downloadItem)
                         }
 
+                        WorkerEventBus.post(
+                            WorkerProgress(0, resources.getString(R.string.stage_resolving), downloadItem.id, downloadItem.logID)
+                        )
+
                         runCatching {
                             if (!writeDirectly && !logDownloads) {
                                 var lastUpdate = 0L
@@ -248,7 +253,7 @@ class DownloadWorker(
                                     val now = android.os.SystemClock.elapsedRealtime()
                                     if (now - lastUpdate >= 250) {
                                         lastUpdate = now
-                                        WorkerEventBus.post(WorkerProgress(percent, "", downloadItem.id, null))
+                                        WorkerEventBus.post(WorkerProgress(percent, "%$percent", downloadItem.id, null))
                                         notificationUtil.updateDownloadNotification(downloadItem.id.toInt(), "", percent, 0,
                                             downloadItem.title.ifBlank { downloadItem.url },
                                             NotificationUtil.DOWNLOAD_SERVICE_CHANNEL_ID)
@@ -262,9 +267,11 @@ class DownloadWorker(
                             val request = ytdlpUtil.buildYTDLRequest(downloadItem)
                             engineRequest = request
                             if (downloadItem.title.isBlank() && downloadItem.type != DownloadType.command) {
-                                request.addOption("--print", "after_move:SPATTUBE_METADATA:%(.{title,uploader,duration,thumbnail})j")
+                                request.addOption("--no-simulate")
+                                request.addOption("--print", "before_dl:SPATTUBE_METADATA:%(.{title,uploader,duration,thumbnail})j")
                             }
                             var lastUiUpdate = 0L
+                            var lastStage = resources.getString(R.string.stage_resolving)
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
                             RuntimeManager.getInstance().execute(
                                 request = request,
@@ -273,12 +280,27 @@ class DownloadWorker(
                                 usingCacheDir = true
                             ) { progress, _, line ->
                                 val now = android.os.SystemClock.elapsedRealtime()
-                                if (now - lastUiUpdate >= 250 && !line.startsWith("SPATTUBE_METADATA:")) {
+                                if (line.startsWith("SPATTUBE_METADATA:")) {
+                                    // Title, author and thumbnail arrive before the transfer starts. Show them on the card now.
+                                    runCatching {
+                                        val data = org.json.JSONObject(line.substringAfter(':'))
+                                        val early = if (data.isNull("title")) "" else data.optString("title")
+                                        if (early.isNotBlank() && downloadItem.title.isBlank()) {
+                                            val by = if (data.isNull("uploader")) "" else data.optString("uploader")
+                                            val picture = if (data.isNull("thumbnail")) "" else data.optString("thumbnail")
+                                            downloadItem.title = early
+                                            if (downloadItem.author.isBlank()) downloadItem.author = by
+                                            if (downloadItem.thumb.isBlank()) downloadItem.thumb = picture
+                                            runBlocking { dao.setMetadataIfMissing(downloadItem.id, early, downloadItem.author, downloadItem.thumb) }
+                                        }
+                                    }
+                                } else if (now - lastUiUpdate >= 250) {
                                     lastUiUpdate = now
-                                    WorkerEventBus.post(WorkerProgress(progress.toInt(), line, downloadItem.id, downloadItem.logID))
+                                    DownloadStageText.describe(resources, line, progress.toInt())?.let { lastStage = it }
+                                    WorkerEventBus.post(WorkerProgress(progress.toInt(), lastStage, downloadItem.id, downloadItem.logID))
                                     val title = downloadItem.title.ifEmpty { downloadItem.url }
                                     notificationUtil.updateDownloadNotification(
-                                        downloadItem.id.toInt(), line, progress.toInt(), 0, title,
+                                        downloadItem.id.toInt(), lastStage, progress.toInt(), 0, title,
                                         NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
                                     )
                                 }
@@ -303,7 +325,7 @@ class DownloadWorker(
                                 WorkerEventBus.post(
                                     WorkerProgress(
                                         100,
-                                        "Scanning Files",
+                                        resources.getString(R.string.stage_scanning),
                                         downloadItem.id,
                                         downloadItem.logID
                                     )
@@ -341,9 +363,7 @@ class DownloadWorker(
                                             WorkerEventBus.post(
                                                 WorkerProgress(
                                                     p,
-                                                    "Moving file to ${
-                                                        FileUtil.formatPath(downloadLocation)
-                                                    }",
+                                                    resources.getString(R.string.stage_saving),
                                                     downloadItem.id,
                                                     downloadItem.logID
                                                 )
@@ -356,11 +376,7 @@ class DownloadWorker(
                                         WorkerEventBus.post(
                                             WorkerProgress(
                                                 100,
-                                                "Moved file to ${
-                                                    FileUtil.formatPath(
-                                                        downloadLocation
-                                                    )
-                                                }",
+                                                resources.getString(R.string.stage_saving),
                                                 downloadItem.id,
                                                 downloadItem.logID
                                             )

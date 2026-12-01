@@ -693,4 +693,11 @@
     <string name="embed_lyrics_summary">Fetch lyrics from lrclib.net and embed them in audio downloads</string>
     <string name="save_lrc_file_summary">Save synced lyrics as a .lrc file next to audio downloads</string>
     <string name="crop_unsupported">Cropping is not available for this item</string>
+    <string name="stage_resolving">Resolving link</string>
+    <string name="stage_downloading">Downloading</string>
+    <string name="stage_merging">Merging streams</string>
+    <string name="stage_processing">Processing</string>
+    <string name="stage_saving">Saving file</string>
+    <string name="stage_scanning">Finishing</string>
+    <string name="stage_eta_left">%1$s left</string>
 </resources>

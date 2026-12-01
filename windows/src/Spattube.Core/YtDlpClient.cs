@@ -230,7 +230,9 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         if (r.Audio)
         {
             if (r.Ext is not ("mp3" or "m4a" or "opus")) throw new ArgumentException("Geçersiz ses biçimi.");
-            args.AddRange(["-f", "ba/b", "-x", "--audio-format", r.Ext]);
+            // Prefer a source that already uses the target codec, so extraction only copies the stream.
+            var source = r.Ext switch { "m4a" => "ba[ext=m4a]/ba/b", "opus" => "ba[acodec=opus]/ba/b", _ => "ba/b" };
+            args.AddRange(["-f", source, "-x", "--audio-format", r.Ext]);
         }
         else
         {

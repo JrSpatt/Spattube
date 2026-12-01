@@ -13,6 +13,8 @@ public partial class DownloadOptions : UserControl
     private static readonly HttpClient Http = new();
     private readonly string _url;
     private VideoInfo? _info;
+    private bool _early;
+    private string _label = "İndir";
     private readonly CancellationTokenSource _closed = new();
 
     private static readonly string[] VideoExts = { "mp4", "mkv", "webm" };
@@ -26,7 +28,7 @@ public partial class DownloadOptions : UserControl
         InitializeComponent();
         var listUrl = YtDlpClient.PlaylistUrl(url);
         OpenList.IsVisible = listUrl != null;
-        if (listUrl != null) BtnDl.Content = "Bu videoyu indir";
+        if (listUrl != null) { _label = "Bu videoyu indir"; BtnDl.Content = _label; }
         if (listUrl != null && new Uri(url).AbsolutePath.TrimEnd('/') == "/playlist")
             ShowPlaylist(this, new RoutedEventArgs());
         else Loaded += async (_, _) => await LoadAsync();
@@ -43,11 +45,45 @@ public partial class DownloadOptions : UserControl
         Content = panel;
     }
 
+    /// <summary>The thumbnail of a YouTube video needs no extraction, so it can appear immediately.</summary>
+    private static string? YouTubeThumbnail(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return null;
+        var host = u.IdnHost;
+        string? id = null;
+        if (host == "youtu.be") id = u.AbsolutePath.Trim('/');
+        else if (host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))
+            id = u.AbsolutePath.StartsWith("/shorts/", StringComparison.Ordinal)
+                ? u.AbsolutePath["/shorts/".Length..].Split('/')[0]
+                : System.Web.HttpUtility.ParseQueryString(u.Query)["v"];
+        return id is { Length: 11 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+            ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : null;
+    }
+
+    /// <summary>Shows the last used choice while the real list loads, so the download can start at once.</summary>
+    private void ShowLastChoice()
+    {
+        var s = App.Settings;
+        if (!s.HasPreference || s.LastHeight <= 0) return;
+        _early = true;
+        RbAudio.IsChecked = s.LastAudio;
+        RbVideo.IsChecked = !s.LastAudio;
+        CbQuality.ItemsSource = new[] { $"{s.LastHeight}p" };
+        CbQuality.SelectedIndex = 0;
+        FillExt();
+        BtnDl.Content = "Son seçimle indir";
+        BtnDl.IsEnabled = true;
+    }
+
     private async Task LoadAsync()
     {
         try
         {
+            _ = LoadThumbAsync(YouTubeThumbnail(_url));
+            ShowLastChoice();
             _info = await App.Yt.GetInfoAsync(_url, _closed.Token);
+            _early = false;
+            BtnDl.Content = _label;
             TitleText.Text = _info.Title;
             SubText.Text = string.Join(" · ", new[] { _info.Uploader, Fmt(_info.Duration) }.Where(x => !string.IsNullOrEmpty(x)));
 
@@ -69,6 +105,9 @@ public partial class DownloadOptions : UserControl
         catch (OperationCanceledException) when (_closed.IsCancellationRequested) { return; }
         catch (Exception e)
         {
+            _early = false;
+            BtnDl.IsEnabled = false;
+            BtnDl.Content = _label;
             Busy.IsVisible = false;
             TitleText.Text = "Bilgi alınamadı";
             ErrText.Text = e.Message;
@@ -113,7 +152,21 @@ public partial class DownloadOptions : UserControl
 
     private void Download_Click(object? sender, RoutedEventArgs e)
     {
-        if (App.Exiting || _info == null) return;
+        if (App.Exiting) return;
+        if (_info == null)
+        {
+            // The list is still loading: download with the last choice and the saved height as the upper limit.
+            if (!_early || CbExt.SelectedItem is not string earlyExt) return;
+            var early = App.Settings;
+            var earlyAudio = RbAudio.IsChecked == true;
+            early.LastAudio = earlyAudio;
+            if (earlyAudio) early.LastAudioExt = earlyExt; else early.LastVideoExt = earlyExt;
+            if (ChkSkip.IsChecked == true) early.SkipPopup = true;
+            early.Save();
+            App.Manager.Enqueue(new DownloadRequest(_url, earlyAudio, early.LastHeight, earlyExt, AllowLower: true));
+            Dismissed?.Invoke();
+            return;
+        }
         var audio = RbAudio.IsChecked == true;
         var ext = (string)CbExt.SelectedItem!;
         var h = _info.Heights.ElementAtOrDefault(CbQuality.SelectedIndex);

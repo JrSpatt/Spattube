@@ -155,9 +155,15 @@ class MainActivity : BaseActivity() {
 
             setupWithNavController(navController)
             setOnItemSelectedListener { item ->
-                // The indicator is the only tab animation. Keep the saved tab back stacks.
+                // Content fades in the same 160 ms as the indicator moves. Keep the saved tab back stacks.
                 try {
                     navController.navigate(item.itemId, null, navOptions {
+                        anim {
+                            enter = R.anim.spattube_tab_in
+                            exit = R.anim.spattube_tab_out
+                            popEnter = R.anim.spattube_tab_in
+                            popExit = R.anim.spattube_tab_out
+                        }
                         launchSingleTop = true
                         restoreState = true
                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }

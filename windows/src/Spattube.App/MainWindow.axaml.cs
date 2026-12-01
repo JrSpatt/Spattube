@@ -135,7 +135,7 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock { Text = "Uzantı nasıl kurulur?", FontSize = 19 });
         foreach (var line in new[] {
             "1. Tarayıcını seç ve Uzantıyı kur düğmesine bas. Uzantı klasörünün yolu panoya kopyalanır.",
-            "2. Açılan uzantılar sayfasında Geliştirici modu seçeneğini aç.",
+            "2. Tarayıcıda açılan kurulum rehberinden uzantılar adresini kopyala. Adres çubuğuna yapıştır ve Geliştirici modu seçeneğini aç.",
             "3. Paketlenmemiş öğe yükle düğmesine bas. Kopyalanan yolu yapıştır ve klasörü seç.",
             "Önceden kurduysan güncellemeden sonra uzantının Yenile düğmesine bas." })
             panel.Children.Add(new TextBlock { Text = line, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
@@ -174,7 +174,7 @@ public partial class MainWindow : Window
                 StatusText.Text = "Firefox eklentiler sayfasından Mozilla imzalı Spattube XPI dosyasını seç.";
                 return;
             }
-            var hint = opened ? "" : $"{browser} uzantılar sayfasını aç. ";
+            var hint = opened ? "Tarayıcıda açılan kurulum rehberinden uzantılar adresini kopyala. " : $"{browser} uzantılar sayfasını aç. ";
             StatusText.Text = hint + "Geliştirici modunu aç. “Paketlenmemiş öğe yükle” ile aşağıdaki klasörü seç. " +
                 (copied ? "Yol panoya kopyalandı." : "") + "\n" + folder + "\nÖnceden kurduysan uzantıyı yenile.";
         }

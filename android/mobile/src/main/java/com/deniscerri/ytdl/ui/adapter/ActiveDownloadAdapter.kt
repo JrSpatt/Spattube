@@ -70,7 +70,7 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
 
         // TITLE  ----------------------------------
         val itemTitle = card.findViewById<TextView>(R.id.title)
-        var title = item.title.ifEmpty { item.playlistTitle.ifEmpty { item.url } }
+        var title = item.title.ifEmpty { item.playlistTitle.ifEmpty { sourceName(item.url) } }
         if (title.length > 100) {
             title = title.substring(0, 40) + "..."
         }
@@ -106,7 +106,7 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
         //OUTPUT
         val output = card.findViewById<TextView>(R.id.output)
         output.tag = "${item.id}##output"
-        output.text = ""
+        output.text = activity.getString(R.string.stage_resolving)
 
         output.setOnClickListener {
             onItemClickListener.onOutputClick(item)
@@ -153,6 +153,17 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
     }
 
     companion object {
+        /** A short readable source name (for example "YouTube Shorts") shown until the real title arrives. */
+        internal fun sourceName(url: String): String {
+            val host = runCatching { java.net.URI(url).host }.getOrNull()
+                ?.removePrefix("www.")?.removePrefix("m.")?.takeIf { it.isNotBlank() } ?: return url.take(40)
+            return when {
+                host == "youtu.be" || host.endsWith("youtube.com") ->
+                    if (url.contains("/shorts/")) "YouTube Shorts" else "YouTube"
+                else -> host
+            }
+        }
+
         private val DIFF_CALLBACK: DiffUtil.ItemCallback<DownloadItem> = object : DiffUtil.ItemCallback<DownloadItem>() {
             override fun areItemsTheSame(oldItem: DownloadItem, newItem: DownloadItem): Boolean {
                 val ranged = arrayListOf(oldItem.id, newItem.id)

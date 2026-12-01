@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Last known state of the active list. Seeds the empty view when the tab is opened again. */
+private var lastActiveListWasEmpty = true
+
 
 class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickListener {
     private var fragmentView: View? = null
@@ -79,6 +82,7 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
         activeRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
 
         noResults = view.findViewById(R.id.no_results)
+        noResults.isVisible = lastActiveListWasEmpty
 
         downloadViewModel.pausedAllDownloads.observe(viewLifecycleOwner) { value ->
             if (value == DownloadViewModel.PausedAllDownloadsState.PAUSE || value == DownloadViewModel.PausedAllDownloadsState.RESUME) {
@@ -88,6 +92,7 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
 
         lifecycleScope.launch {
             downloadViewModel.activePausedDownloads.collectLatest {
+                lastActiveListWasEmpty = it.isEmpty()
                 noResults.isVisible = it.isEmpty()
                 activeDownloads.submitList(it)
                 activeRecyclerView.scrollTo(0,0)

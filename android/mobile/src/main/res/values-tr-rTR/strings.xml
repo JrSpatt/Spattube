@@ -603,4 +603,11 @@
     <string name="check_clipboard_home">Ana ekranda panoyu kontrol edin</string>
     <string name="clear_info_json">Infojsons\'ları temizle</string>
     <string name="burn_subs">Altyazıları açın</string>
+    <string name="stage_resolving">Bağlantı çözümleniyor</string>
+    <string name="stage_downloading">İndiriliyor</string>
+    <string name="stage_merging">Akışlar birleştiriliyor</string>
+    <string name="stage_processing">İşleniyor</string>
+    <string name="stage_saving">Dosya kaydediliyor</string>
+    <string name="stage_scanning">Tamamlanıyor</string>
+    <string name="stage_eta_left">%1$s kaldı</string>
 </resources>

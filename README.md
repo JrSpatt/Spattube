@@ -14,7 +14,7 @@ Spattube bir video bağlantısını Windows’ta veya Android’de yt-dlp ile in
 ## Chrome, Edge, Brave ve Firefox
 
 1. Windows uygulamasında **Ayarlar → Tarayıcı uzantısı** bölümünden tarayıcıyı seç ve **Uzantıyı kur** düğmesine bas.
-2. Açılan uzantılar sayfasında **Geliştirici modu**nu aç. **Paketlenmemiş öğe yükle** düğmesine bas ve uygulamanın panoya kopyaladığı `%LOCALAPPDATA%\Spattube\extension` yolunu yapıştır.
+2. Chrome, Edge veya Brave’de açılan rehberden uzantılar adresini kopyala ve yeni sekmede aç. **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** düğmesine bas ve rehberdeki uzantı klasörünün yolunu yapıştır. Firefox’ta **Eklentiler** sayfasından Mozilla imzalı XPI dosyasını seç.
 3. Bir YouTube videosunda **Spattube ile indir** düğmesini kullan. Düğme varsayılan olarak videonun sağ üstündedir. × ile o videoda gizleyebilir, Windows ayarlarından köşesini değiştirebilirsin.
 
 Uygulama güncellendiğinde yüklü uzantı aynı klasörde yenilenir. Tarayıcının uzantılar sayfasında **Yenile** düğmesine bas. Uzantı kimliği `oggngalfghgneejcannaiclbcmlcjach`, Native Messaging kayıt adı `com.spattube.host` olarak sabittir. Ayrı Chromium ZIP’i kök dizinde manifest.json içerir. Araç çubuğundaki Spattube simgesi sayfa ve algılanan medya bağlantılarını gösterir. Ek ağ algılaması YouTube ve Google Video için isteğe bağlıdır. Firefox için Mozilla imzalı XPI kullanılır.

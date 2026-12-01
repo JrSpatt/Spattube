@@ -270,6 +270,10 @@ interface DownloadDao {
     @Query("UPDATE downloads set status=:status where id=:id")
     suspend fun setStatus(id: Long, status: String)
 
+    /** Fills title, author and thumbnail while a download runs, without touching status or other columns. */
+    @Query("UPDATE downloads SET title=:title, author=:author, thumb=:thumb WHERE id=:id AND title = ''")
+    suspend fun setMetadataIfMissing(id: Long, title: String, author: String, thumb: String)
+
     @Query("UPDATE downloads set status=:status where id IN (:ids)")
     suspend fun setStatusMultiple(ids: List<Long>, status: String)
 

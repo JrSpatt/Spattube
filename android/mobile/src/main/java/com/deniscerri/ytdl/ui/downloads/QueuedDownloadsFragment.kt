@@ -55,6 +55,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
+/** Last known state of the queue. Seeds the empty view when the tab is opened again. */
+private var lastQueuedWasEmpty = true
+
 
 class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickListener {
     private var fragmentView: View? = null
@@ -92,6 +95,7 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
         adapter = QueuedDownloadAdapter(this, requireActivity(), itemTouchHelper)
 
         noResults = view.findViewById(R.id.no_results)
+        noResults.isVisible = lastQueuedWasEmpty
         queuedRecyclerView = view.findViewById(R.id.download_recyclerview)
         queuedRecyclerView.forceFastScrollMode()
         queuedRecyclerView.adapter = adapter
@@ -113,6 +117,7 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
 
         downloadViewModel.getTotalSize(listOf(DownloadRepository.Status.Queued, DownloadRepository.Status.QueuedPaused)).observe(viewLifecycleOwner){
             totalSize = it
+            lastQueuedWasEmpty = it == 0
             noResults.isVisible = it == 0
         }
     }
