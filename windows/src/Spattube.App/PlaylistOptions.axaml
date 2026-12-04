@@ -9,11 +9,11 @@
           <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/></CheckBox>
         </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
         <StackPanel Orientation="Horizontal" Spacing="8"><ComboBox Name="Format" SelectionChanged="FormatChanged"/><ComboBox Name="Quality"/></StackPanel>
-        <CheckBox Name="Folder" Content="Liste adıyla klasör oluştur" IsChecked="True"/>
+        <TextBlock Name="FolderHint" Opacity="0.7" FontSize="12" TextWrapping="Wrap"/>
       </StackPanel>
       <TextBlock Name="Status" Text="Liste alınıyor…" TextWrapping="Wrap"/>
       <ComboBox Name="Fallback" IsVisible="False" SelectionChanged="FallbackChanged"/>
-      <WrapPanel><Button Content="Kapat" Click="CloseClick"/><Button Name="Back" Content="Düzenle" Click="EditAgain" IsVisible="False"/><Button Name="Next" IsEnabled="False" Classes="accent" Content="Seçimi kontrol et" Click="Proceed"/></WrapPanel>
+      <WrapPanel><Button Content="Kapat" Click="CloseClick"/><Button Name="Back" Content="Düzenle" Click="EditAgain" IsVisible="False"/><Button Name="Now" IsEnabled="False" Classes="accent" Content="Hepsini indir" Click="DownloadNow"/><Button Name="Next" IsEnabled="False" Content="Önce kalitelerini kontrol et" Click="Proceed"/></WrapPanel>
     </StackPanel>
   </Border>
 </UserControl>

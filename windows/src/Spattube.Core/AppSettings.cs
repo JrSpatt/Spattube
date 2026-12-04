@@ -15,6 +15,10 @@ public class AppSettings
     public int BrowserIndex { get; set; }
     public bool MinimizeOnClose { get; set; } = true;
     public string ButtonCorner { get; set; } = "top-right";
+    public bool ShowPageButton { get; set; } = true;     // "Spattube ile indir" button next to the video
+    public bool ReuseResolve { get; set; } = true;       // reuse one resolve for the download
+    public string EngineVersion { get; set; } = "";      // cached output of yt-dlp --version
+    public long EngineStamp { get; set; }                // yt-dlp.exe write time the cache belongs to
     public bool HasPreference { get; set; }
     public bool SkipPopup { get; set; }
     public bool LastAudio { get; set; }

@@ -38,7 +38,14 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate><StackPanel>
                 <ItemsControl IsVisible="{Binding !IsPlaylist}" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource QueueItem}"/>
-                <Expander IsVisible="{Binding IsPlaylist}" Header="{Binding Summary}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander IsVisible="{Binding IsPlaylist}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                  <Expander.Header>
+                    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+                      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding StatusLine}" Opacity="0.75" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6"/>
+                    </StackPanel>
+                  </Expander.Header>
                   <StackPanel><Button Content="Başarısızları yeniden dene" IsVisible="{Binding HasErrors}" Command="{Binding RetryFailed}"/>
                     <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource QueueItem}"/>
                   </StackPanel>
@@ -65,6 +72,7 @@
           </StackPanel>
           <CheckBox Name="AriaChk" Content="aria2c ile hızlandır (çoklu bağlantı)" />
           <CheckBox Name="AutoChk" Content="Motoru otomatik güncelle (günde bir ve hata olunca)" />
+          <CheckBox Name="ReuseChk" Content="Aynı video için çözümlemeyi yeniden kullan (indirme daha hızlı başlar)" />
           <CheckBox Name="AskChk" Content="Uzantıdan indirirken seçenekleri sor" />
           <TextBlock Name="Preference" Opacity="0.74"/>
           <TextBlock Text="Otomatik indirme tercihi" FontWeight="SemiBold"/>
@@ -73,6 +81,8 @@
           </StackPanel>
           </StackPanel></Border><Border CornerRadius="8" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="18"><StackPanel Spacing="10"><TextBlock Text="Pencere davranışı" FontWeight="SemiBold"/>
           <CheckBox Name="MinimizeChk" Content="Kapat düğmesine basınca simge durumuna küçült"/>
+          <CheckBox Name="ShowButtonChk" Content="Videonun yanında “Spattube ile indir” düğmesini göster"/>
+          <TextBlock Text="Kapalıyken eklenti simgesine basıp “Bu sekmedeki videoyu indir” seçeneğini kullanabilirsin." FontSize="11" Opacity="0.65" TextWrapping="Wrap"/>
           <TextBlock Text="Videonun dışındaki düğme konumu" FontWeight="SemiBold"/>
           <ComboBox Name="CornerBox"/>
 
@@ -82,6 +92,12 @@
           <Separator />
           <TextBlock Name="VerText" Text="Motor sürümü: …" />
           <Button Name="BtnUpdate" Content="Motoru şimdi güncelle" Click="Update_Click" HorizontalAlignment="Left" />
+          <Expander Header="Tanılama (aşama süreleri)">
+            <StackPanel Spacing="8">
+              <Button Content="Yenile" Click="RefreshDiagnostics" HorizontalAlignment="Left"/>
+              <SelectableTextBlock Name="DiagText" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"/>
+            </StackPanel>
+          </Expander>
 
           <Separator />
           <StackPanel Orientation="Horizontal" Spacing="7">

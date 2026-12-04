@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -60,6 +61,23 @@ public partial class DownloadOptions : UserControl
             ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : null;
     }
 
+    /// <summary>YouTube's public oEmbed answer arrives quickly. It fills the title and channel while the full resolve runs.</summary>
+    private async Task LoadQuickTitleAsync()
+    {
+        if (YouTubeThumbnail(_url) == null) return;
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(_closed.Token);
+            limit.CancelAfter(TimeSpan.FromSeconds(4));
+            var json = await Http.GetStringAsync("https://www.youtube.com/oembed?format=json&url=" + Uri.EscapeDataString(_url), limit.Token);
+            if (_info != null) return;
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("title", out var t) && t.GetString() is { Length: > 0 } title) TitleText.Text = title;
+            if (doc.RootElement.TryGetProperty("author_name", out var a) && a.GetString() is { Length: > 0 } author) SubText.Text = author;
+        }
+        catch { }
+    }
+
     /// <summary>Shows the last used choice while the real list loads, so the download can start at once.</summary>
     private void ShowLastChoice()
     {
@@ -80,6 +98,7 @@ public partial class DownloadOptions : UserControl
         try
         {
             _ = LoadThumbAsync(YouTubeThumbnail(_url));
+            _ = LoadQuickTitleAsync();
             ShowLastChoice();
             _info = await App.Yt.GetInfoAsync(_url, _closed.Token);
             _early = false;

@@ -66,7 +66,8 @@ public class DownloadManager
                     },
                     t => Ui(() => it.Title = t),
                     f => Ui(() => it.FilePath = f),
-                    it.Cts.Token);
+                    it.Cts.Token,
+                    h => { if (int.TryParse(h, out var height) && height > 0) Ui(() => it.ActualHeight = height); });
                 Ui(() => { it.Progress = 100; it.Speed = ""; it.Eta = ""; it.State = "Tamamlandı"; });
             }
             finally { _sem.Release(); }

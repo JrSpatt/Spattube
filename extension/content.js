@@ -11,6 +11,7 @@
   const row = document.createElement("div");
   row.id = "spattube-placement";
   row.append(widget);
+  let enabled = true; // Settings > "Videonun yanında ... düğmesini göster"
   let currentVideo;
   let currentMedia;
   let placementPlayer;
@@ -24,7 +25,7 @@
   function placement() {
     chrome.runtime.sendMessage({type: "settings"}, response => {
       if (!chrome.runtime.lastError && ["top-left","top-right","bottom-left","bottom-right"].includes(response?.corner))
-        { widget.dataset.corner = response.corner; sync(); }
+        { widget.dataset.corner = response.corner; enabled = response.showButton !== false; sync(); }
     });
   }
   function sync() {
@@ -36,7 +37,7 @@
     }
     const player = video && (placementPlayer?.isConnected && !shorts ? placementPlayer : (shorts ? document.querySelector("ytd-reel-video-renderer[is-active] .html5-video-player") : document.querySelector("#movie_player")));
     placementPlayer = player;
-    if (!player || dismissed || document.fullscreenElement) { clearGutter(); row.remove(); return; }
+    if (!player || dismissed || !enabled || document.fullscreenElement) { clearGutter(); row.remove(); return; }
     if (shortenedPlayer !== player || !shorts) clearGutter();
     // A sibling row reserves space outside the player in normal and theater layouts.
     const anchor = shorts ? player.closest("ytd-reel-video-renderer") :

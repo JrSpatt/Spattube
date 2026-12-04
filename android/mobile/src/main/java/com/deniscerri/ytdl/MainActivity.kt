@@ -44,6 +44,7 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.ui.BaseActivity
+import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.ui.home.HomeFragment
 import com.deniscerri.ytdl.ui.downloads.DownloadQueueMainFragment
 import com.deniscerri.ytdl.ui.downloads.HistoryFragment
@@ -97,6 +98,13 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Launcher, shortcuts and notification taps open the new interface. Shared links and the
+        // settings hand-off stay on these old screens until they are rewritten.
+        if (SpattubeActivity.shouldTakeOver(intent)) {
+            startActivity(SpattubeActivity.forward(this, intent))
+            finish()
+            return
+        }
         CrashListener(this).registerExceptionHandler()
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         setContentView(R.layout.activity_main)
@@ -128,6 +136,9 @@ class MainActivity : BaseActivity() {
         }
         kotlin.runCatching {
             navigationBarView = findViewById(R.id.bottomNavigationView)
+        }
+        if (intent.getBooleanExtra(SpattubeActivity.EXTRA_OPEN_MORE, false)) {
+            navigationBarView?.post { navigationBarView?.selectedItemId = R.id.moreFragment }
         }
 
         navigationBarView?.apply {
@@ -319,10 +330,12 @@ class MainActivity : BaseActivity() {
     }
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         super.onSaveInstanceState(savedInstanceState)
+        if (!::navController.isInitialized) return
         savedInstanceState.putBundle("nav_state", navController.saveState())
     }
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
+        if (!::navController.isInitialized) return
         navController.restoreState(savedInstanceState.getBundle("nav_state"))
     }
 
@@ -402,6 +415,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::navController.isInitialized) return
         //incognito header
         val incognitoHeader = findViewById<TextView>(R.id.incognito_header)
         if (preferences.getBoolean("incognito", false)){
@@ -415,6 +429,14 @@ class MainActivity : BaseActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (SpattubeActivity.shouldTakeOver(intent)) {
+            startActivity(SpattubeActivity.forward(this, intent))
+            return
+        }
+        if (intent.getBooleanExtra(SpattubeActivity.EXTRA_OPEN_MORE, false)) {
+            navigationBarView?.selectedItemId = R.id.moreFragment
+            return
+        }
         handleIntents(intent)
     }
 

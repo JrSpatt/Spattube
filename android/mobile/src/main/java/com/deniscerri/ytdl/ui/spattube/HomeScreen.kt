@@ -1,0 +1,199 @@
+package com.deniscerri.ytdl.ui.spattube
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
+import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val LinkPattern = Regex("""https?://\S+""")
+
+internal fun readClipboardLink(context: Context): String? = try {
+    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = manager.primaryClip
+    val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context).toString() else ""
+    LinkPattern.find(text)?.value
+} catch (e: Exception) {
+    null
+}
+
+@Composable
+fun HomeScreen(
+    downloads: DownloadViewModel,
+    cookies: CookieViewModel,
+    runningCount: Int,
+    onOpenSettings: () -> Unit,
+    onOpenQueue: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var clipboardLink by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { clipboardLink = readClipboardLink(context) }
+
+    val addedText = stringResource(R.string.sp2_added)
+    val invalidText = stringResource(R.string.sp2_invalid_link)
+
+    fun start(raw: String) {
+        val url = LinkPattern.find(raw)?.value
+        if (url == null) {
+            Toast.makeText(context, invalidText, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (busy) return
+        busy = true
+        scope.launch {
+            // Same steps as the quick share: refresh cookies, pick the type, build the item, queue it.
+            val message = withContext(Dispatchers.IO) {
+                try {
+                    cookies.updateCookiesFile().join()
+                    val type = downloads.getDownloadType(url = url)
+                    val item = downloads.createDownloadItemFromResult(null, url, type)
+                    downloads.queueDownloads(listOf(item)).message
+                } catch (e: Exception) {
+                    e.message ?: ""
+                }
+            }
+            busy = false
+            link = ""
+            clipboardLink = null
+            Toast.makeText(context, message.ifBlank { addedText }, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 120.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Spattube", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            SpIconButton(SpattubeIcons.Settings, stringResource(R.string.sp2_settings), onOpenSettings)
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(stringResource(R.string.sp2_home_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(14.dp))
+
+        Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceVariant) {
+            Column(Modifier.padding(16.dp)) {
+                TextField(
+                    value = link,
+                    onValueChange = { link = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.sp2_link_placeholder)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = colors.surface,
+                        unfocusedContainerColor = colors.surface,
+                        disabledContainerColor = colors.surface,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { start(link) })
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { readClipboardLink(context)?.let { link = it } },
+                        modifier = Modifier.weight(1f), shape = CircleShape
+                    ) { Text(stringResource(R.string.sp2_paste)) }
+                    Button(
+                        onClick = { start(link) },
+                        enabled = link.isNotBlank() && !busy,
+                        modifier = Modifier.weight(1f), shape = CircleShape
+                    ) { Text(stringResource(R.string.sp2_download)) }
+                }
+            }
+        }
+
+        val suggestion = clipboardLink
+        if (suggestion != null && link.isBlank()) {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp), color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant)
+            ) {
+                Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.sp2_clipboard_found), style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                        Text(suggestion, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(onClick = { start(suggestion) }) { Text(stringResource(R.string.sp2_download)) }
+                }
+            }
+        }
+
+        if (runningCount > 0) {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenQueue() },
+                shape = RoundedCornerShape(24.dp), color = colors.primaryContainer
+            ) {
+                Text(
+                    stringResource(R.string.sp2_running_count, runningCount),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer
+                )
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.sp2_share_tip), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    }
+}

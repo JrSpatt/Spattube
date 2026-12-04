@@ -16,6 +16,9 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     private readonly SemaphoreSlim _probes = new(3, 3);
     private readonly ConcurrentDictionary<string, Lazy<Task<VideoInfo>>> _inFlight = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (long At, VideoInfo Info)> _recent = new(StringComparer.Ordinal);
+    // The raw -J result of a recent resolve. Kept in memory only, for a few minutes, so the download can reuse it.
+    private readonly ConcurrentDictionary<string, (long At, string Json)> _raw = new(StringComparer.Ordinal);
+    private const long ReuseWindowMs = 180_000;
 
     private Process Start(IEnumerable<string> args)
     {
@@ -63,7 +66,14 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     public async Task<string> VersionAsync()
     {
         await tools.EnsureAsync();
-        return Last(await RunAsync(["--version"], default));
+        // Starting yt-dlp takes a moment, so remember the answer until yt-dlp.exe changes.
+        var stamp = File.GetLastWriteTimeUtc(tools.YtDlp).Ticks;
+        if (settings.EngineVersion.Length > 0 && settings.EngineStamp == stamp) return settings.EngineVersion;
+        var version = Last(await RunAsync(["--version"], default));
+        settings.EngineVersion = version;
+        settings.EngineStamp = stamp;
+        try { settings.Save(); } catch { }
+        return version;
     }
 
     public async Task<string> UpdateAsync(CancellationToken ct = default)
@@ -72,10 +82,14 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         await _update.WaitAsync(ct);
         try
         {
-            var result = await RunAsync(["-U"], ct);
+            // The unpacked build has no self-update. Spattube installs the new version itself.
+            var result = tools.EngineIsUnpacked
+                ? await tools.UpdateEngineAsync(Last(await RunAsync(["--version"], ct)), ct)
+                : Last(await RunAsync(["-U"], ct));
             settings.LastUpdate = DateTime.Now;
+            settings.EngineVersion = "";
             settings.Save();
-            return Last(result);
+            return result;
         }
         finally { _update.Release(); }
     }
@@ -142,7 +156,9 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     {
         await tools.EnsureAsync(ct);
         string[] args = ["-J", "--no-playlist", "--playlist-end", "1", "--no-warnings", "--js-runtimes", "deno:" + tools.Deno, "--", url];
+        var watch = Stopwatch.StartNew();
         var json = await RunAsync(args, ct);
+        Diagnostics.Record("resolve", watch.ElapsedMilliseconds, url);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         static string? Str(JsonElement item, string name) =>
@@ -164,12 +180,37 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         else ReadFormat(root);
         if (heights.Count == 0 && !hasAudio) throw new InvalidDataException("İndirilebilir video veya ses biçimi bulunamadı.");
         double? duration = root.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : null;
+        RememberResolve(url, json);
         return new VideoInfo(Str(root, "title") ?? url, Str(root, "thumbnail"), Str(root, "uploader"),
             duration, heights.Reverse().ToList(), hasAudio);
     }
 
+    private void RememberResolve(string url, string json)
+    {
+        if (!settings.ReuseResolve) return;
+        var now = Environment.TickCount64;
+        foreach (var old in _raw.Where(x => now - x.Value.At > ReuseWindowMs).ToArray()) _raw.TryRemove(old.Key, out _);
+        while (_raw.Count >= 8 && _raw.OrderBy(x => x.Value.At).FirstOrDefault() is { Key: not null } oldest)
+            if (!_raw.TryRemove(oldest.Key, out _)) break;
+        _raw[url] = (now, json);
+    }
+
+    /// <summary>Writes a recent resolve to a temporary file for --load-info-json. Null when there is none.</summary>
+    private string? TakeResolve(string url)
+    {
+        if (!settings.ReuseResolve || !_raw.TryGetValue(url, out var saved) || Environment.TickCount64 - saved.At > ReuseWindowMs)
+            return null;
+        try
+        {
+            var path = Path.Combine(Path.GetTempPath(), "spattube-resolve-" + Guid.NewGuid().ToString("N") + ".json");
+            File.WriteAllText(path, saved.Json, new UTF8Encoding(false));
+            return path;
+        }
+        catch { return null; }
+    }
+
     public async Task DownloadAsync(DownloadRequest request, Action<double, string, string> progress,
-        Action<string> title, Action<string> file, CancellationToken ct)
+        Action<string> title, Action<string> file, CancellationToken ct, Action<string>? quality = null)
     {
         await tools.EnsureAsync(ct);
         var target = Path.GetFullPath(settings.DownloadDir);
@@ -183,24 +224,36 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         }
         Directory.CreateDirectory(target);
         var useAria = settings.UseAria2 && File.Exists(tools.Aria2);
-        async Task<string> Attempt(bool fast)
+        var infoFile = TakeResolve(request.Url);
+        async Task<string> Attempt(bool fast, string? info)
         {
             var dir = Path.Combine(target, ".spattube-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
             {
-                var completed = await DownloadFileAsync(request, dir, fast, progress, title, ct);
+                var completed = await DownloadFileAsync(request, dir, fast, info, progress, title, quality, ct);
                 ct.ThrowIfCancellationRequested();
                 return Publish(completed, target);
             }
             finally { Directory.Delete(dir, true); }
         }
-        string path;
-        try { path = await Attempt(useAria); }
-        catch (InvalidOperationException) when (useAria && !ct.IsCancellationRequested)
+        async Task<string> WithAria(string? info)
         {
-            path = await Attempt(false);
+            try { return await Attempt(useAria, info); }
+            catch (InvalidOperationException) when (useAria && !ct.IsCancellationRequested) { return await Attempt(false, info); }
         }
+        string path;
+        try
+        {
+            try { path = await WithAria(infoFile); }
+            catch (InvalidOperationException) when (infoFile != null && !ct.IsCancellationRequested)
+            {
+                // The saved resolve may be stale. Start again from the link.
+                Diagnostics.Record("reuse-failed", 0, request.Url);
+                path = await WithAria(null);
+            }
+        }
+        finally { if (infoFile != null) try { File.Delete(infoFile); } catch { } }
         file(path);
     }
 
@@ -216,8 +269,8 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         }
     }
 
-    private async Task<string> DownloadFileAsync(DownloadRequest r, string dir, bool aria,
-        Action<double, string, string> progress, Action<string> title, CancellationToken ct)
+    private async Task<string> DownloadFileAsync(DownloadRequest r, string dir, bool aria, string? info,
+        Action<double, string, string> progress, Action<string> title, Action<string>? quality, CancellationToken ct)
     {
         var args = new List<string> {
             "--no-simulate", "--newline", "--progress", "--color", "never", "--no-playlist",
@@ -225,7 +278,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
             "--ffmpeg-location", tools.ToolsDir, "--js-runtimes", "deno:" + tools.Deno,
             "-P", dir, "-o", (r.Index is int index ? $"{index:D2} - " : "") + "%(title).140B [%(id)s].%(ext)s",
             "--progress-template", "download:PRG|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
-            "--print", "before_dl:TTL|%(title)j", "--print", "after_move:FIL|%(filepath)j"
+            "--print", "before_dl:TTL|%(title)j", "--print", "before_dl:FMT|%(height|)s", "--print", "after_move:FIL|%(filepath)j"
         };
         if (r.Audio)
         {
@@ -246,9 +299,11 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         }
         if (aria)
             args.AddRange(["--downloader", "http,https,ftp,ftps:" + tools.Aria2, "--downloader-args", "aria2c:-x 16 -s 16 -k 1M"]);
-        args.Add("--");
-        args.Add(r.Url);
+        if (info != null) args.AddRange(["--load-info-json", info]);
+        else { args.Add("--"); args.Add(r.Url); }
         ct.ThrowIfCancellationRequested();
+        var watch = Stopwatch.StartNew();
+        var gotFirstBytes = false;
         using var p = Start(args);
         using var cancel = ct.Register(() => Stop(p));
         string? output = null;
@@ -262,14 +317,23 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
                     var parts = line.Split('|');
                     if (parts.Length == 4 && double.TryParse(parts[1].Trim().TrimEnd('%'), NumberStyles.Float,
                         CultureInfo.InvariantCulture, out var pct))
+                    {
+                        if (!gotFirstBytes) { gotFirstBytes = true; Diagnostics.Record("first-byte", watch.ElapsedMilliseconds, r.Url); }
                         progress(Math.Clamp(pct, 0, 100), parts[2].Trim(), parts[3].Trim());
+                    }
                 }
-                else if (!isError && line.StartsWith("TTL|", StringComparison.Ordinal)) title(JsonSerializer.Deserialize<string>(line[4..]) ?? r.Url);
+                else if (!isError && line.StartsWith("TTL|", StringComparison.Ordinal))
+                {
+                    Diagnostics.Record("extract", watch.ElapsedMilliseconds, info != null ? "reused resolve" : "fresh resolve");
+                    title(JsonSerializer.Deserialize<string>(line[4..]) ?? r.Url);
+                }
+                else if (!isError && line.StartsWith("FMT|", StringComparison.Ordinal)) quality?.Invoke(line[4..].Trim());
                 else if (!isError && line.StartsWith("FIL|", StringComparison.Ordinal)) output = JsonSerializer.Deserialize<string>(line[4..]);
                 else if (isError && !string.IsNullOrWhiteSpace(line)) error = line;
             }
         }
         await Task.WhenAll(Read(p.StandardOutput, false), Read(p.StandardError, true), p.WaitForExitAsync());
+        Diagnostics.Record("download-total", watch.ElapsedMilliseconds, r.Url);
         ct.ThrowIfCancellationRequested();
         CheckExit(p.ExitCode, error);
         if (output is null || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(output)), dir, StringComparison.OrdinalIgnoreCase)

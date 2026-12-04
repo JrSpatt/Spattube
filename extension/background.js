@@ -110,12 +110,13 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (records) for (const record of records.values()) if (record.at < cutoff) records.delete(record.url);
     respond([...(records?.values() || [])].reverse());
   } else if (msg?.type === "settings") {
-    if (cornerCache?.until > Date.now()) respond({corner:cornerCache.value});
+    if (cornerCache?.until > Date.now()) respond({corner:cornerCache.value, showButton:cornerCache.show});
     else {
       askHost({type:"settings"}).then(result => {
         const value = result?.corner || "top-right";
-        cornerCache = {value, until:Date.now() + 10_000};
-        respond({corner:value});
+        const show = result?.showButton !== false;
+        cornerCache = {value, show, until:Date.now() + 10_000};
+        respond({corner:value, showButton:show});
       });
       return true;
     }

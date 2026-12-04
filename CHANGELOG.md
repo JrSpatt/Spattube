@@ -1,5 +1,100 @@
 # Spattube değişiklikleri
 
+## v2.0
+
+Android arayüzünün yeniden yazılmasının ilk bölümü. Ana ekranlar sıfırdan Jetpack Compose ve Material 3 ile yazıldı. Ayarlar ve eski ekranların temizliği sonraki bölümde. Aşağıdaki her madde kaynakta uygulandı. Derleme ve test yapılmadı, doğrulanacak noktalar en altta.
+
+### Added
+
+- Üç ana ekran tek bir sayfalayıcıda: **İndir**, **Kuyruk**, **İndirilenler**.
+- Yüzen sekme çubuğu: yanlardan içeride, alt kenarın biraz üstünde. Seçim kapsülü sayfalayıcının konumunu izliyor, kaydırırken parmakla birlikte hareket ediyor. Dokununca içerik kayarak geçiyor, dokunma dalgası veya basma animasyonu yok. Kuyruk sekmesinde çalışan ve bekleyen indirme sayısı rozet olarak görünüyor.
+- Yeni tema (renkler, yazı tipi, köşeler), açık ve koyu mod sistemi izliyor.
+- İndir ekranı: bağlantı alanı, yapıştır düğmesi, panodaki bağlantı önerisi, kuyruktaki indirme sayısı. İndirme, paylaşım menüsündeki hızlı indirmeyle aynı adımları kullanıyor (çerezleri yenile, türü seç, öğeyi oluştur, kuyruğa al).
+- Kuyruk ekranı: Çalışıyor, Sırada, Hata, İptal süzgeçleri. Çalışan kartlarda gerçek aşama metni ve ilerleme, duraklat, sürdür, iptal et, yeniden dene ve kaldır eylemleri.
+- İndirilenler ekranı: arama, açma, paylaşma, onaylı silme.
+- Yeni İngilizce ve Türkçe metinler (`sp2_` ön ekli).
+
+### Improved
+
+- Başlatıcı, kısayollar ve bildirim dokunuşları yeni arayüzü açıyor. Bildirimlerdeki hedefler eşleniyor: Queue → Kuyruk, Downloads → İndirilenler, Search → İndir.
+- Geri tuşu önce İndir sekmesine dönüyor, sonra uygulamadan çıkıyor.
+
+### Removed
+
+- Ana ekranlarda eski alt çubuk görünmüyor. Kodu, ayar ekranları yeniden yazılana kadar yerinde duruyor.
+
+### Build & Distribution
+
+- Yeni bağımlılık eklenmedi. Compose derleyici eklentisi ve Material 3 zaten projedeydi.
+- `source-manifest.json` değişen ve yeni dosyaların SHA-256 değerleriyle güncellendi. `deploy.cmd` ve `packaging/deploy.ps1` değişmedi.
+- Kaynak ZIP'inin köküne `deploy-v2.0.cmd` eklendi. Manifestte olmadığı için depoya gönderilmiyor. Pencere artık hata yazısını gösterip açık kalıyor.
+- `packaging/rebase-base.ps1` eklendi. Uzak `main` bu paketten daha yeni Spattube sürümleri içerdiğinde (kuru denemede "Remote changes overlap this package") paketin tabanını güncel uzak `main`'e taşıyor. Yalnızca uzakta tabandan beri atılan her işlem "Spattube vX.Y" biçiminde bir deploy ise çalışıyor, başka bir işlem varsa durup bunu söylüyor.
+
+### Doğrulanacaklar
+
+Hiçbiri bu teslimde çalıştırılmadı. Android Gradle derlemesi bu kodu ilk kez derleyecek.
+
+- Derleme: Compose API kullanımı (`HorizontalPager`, `LinearProgressIndicator`, `TextFieldDefaults.colors`), `PathParser` ile ikonlar, ViewModel işlev imzaları. Hata olursa ilk `error:` satırını getir.
+- Sekme çubuğu ve sayfalayıcı: kaydırırken kapsülün parmağı izlemesi, dokununca içeriğin ve kapsülün birlikte kayması, uzak sekmeye dokunma, hızlı art arda dokunma.
+- Sistem çubukları: kenardan kenara düzen, durum ve gezinme çubuğu simge renkleri, klavye açıkken İndir ekranı.
+- Kuyruk: duraklat, sürdür, iptal, yeniden dene, kaldır eylemleri ve aşama metninin canlı güncellenmesi.
+- İndirilenler: liste, arama, açma, paylaşma ve silme. Küçük resimlerin Picasso ile listede yüklenmesi.
+- Ayarlar: dişli simgesiyle eski "Daha fazla" ekranının açılması ve geri tuşuyla yeni arayüze dönülmesi.
+- Bildirime dokununca doğru sekmenin açılması. Yeniden yapılandırma isteği olan bildirimler eski ekranda kalıyor.
+- Tema: yeni arayüz sistemin açık/koyu ayarını izliyor. Eski ekranlardaki tema ayarını izlemiyor.
+- Eski arama ekranı ve YouTube araması bu bölümde yok.
+- Sonraki bölüm: ayarların yeniden yazılması, gereksiz ayarların ve ekranların silinmesi, kullanılmayan eski metinlerin temizlenmesi.
+
+## v1.2
+
+Windows ve tarayıcı uzantısı sürümü. Oynatma listesi tek tıkla iniyor ve durumunu satır satır gösteriyor, indirme aynı video için yapılan çözümlemeyi yeniden kullanıyor, uzantının sayfa düğmesi ayardan kapatılabiliyor. Aşağıdaki her madde kaynakta uygulandı. Derleme ve test yapılmadı, doğrulanacak noktalar en altta.
+
+### Added
+
+- Oynatma listesinde **Hepsini indir** ve **Seçili N videoyu indir** düğmeleri eklendi. Videolar tek tek kontrol edilmeden hemen kuyruğa giriyor, yt-dlp seçilen sınıra kadar en iyi kaliteyi alıyor.
+- Oynatma listesi satırı toplam ilerlemeyi ve `3/10 · Başlık · 1080p · MP4 · 2,4MiB/s · kalan 00:12` gibi bir durum satırını gösteriyor.
+- Her videonun kalite etiketi yt-dlp'nin gerçekten seçtiği yüksekliği gösteriyor (örneğin 1080p yoksa 720p).
+- Windows ayarlarına **Videonun yanında “Spattube ile indir” düğmesini göster** seçeneği eklendi. NativeHost bu ayarı uzantıya iletiyor, kapalıyken uzantı sayfa düğmesini göstermiyor.
+- Uzantı simgesindeki ana düğme **Bu sekmedeki videoyu indir** olarak adlandırıldı. Sayfa düğmesi kapalıyken geçerli sekmeyi buradan indirebilirsin.
+- Windows ayarlarına **Tanılama (aşama süreleri)** bölümü eklendi. Bellekte tutulan günlük `resolve`, `extract`, `first-byte` ve `download-total` sürelerini gösteriyor.
+- Windows ayarlarına **Aynı video için çözümlemeyi yeniden kullan** seçeneği eklendi.
+- İngilizce ve Türkçe ayrıntılı README ve ROADMAP.md eklendi.
+
+### Improved
+
+- Oynatma listesi her zaman liste adıyla bir klasöre kaydediliyor. “Liste adıyla klasör oluştur” kutusu kaldırıldı. Klasör adı panelde gösteriliyor.
+- Oynatma listesi panelindeki kalite kontrolü isteğe bağlı oldu ve **Önce kalitelerini kontrol et** adını aldı.
+- Windows seçenek paneli YouTube bağlantılarında başlığı ve kanal adını YouTube'un oEmbed yanıtından hemen gösteriyor. 4 saniyede cevap gelmezse veya hata olursa sessizce atlanıyor.
+
+### Fixed
+
+- Büyük oynatma listelerini indirmek için her videonun üç paralel çözümlemeyle önce kontrol edilmesi zorunluydu. Bu adım artık zorunlu değil.
+- Kalite etiketi, yt-dlp daha düşük bir yükseklik seçtiğinde bile istenen yüksekliği gösteriyordu. Artık yt-dlp'nin gerçekten seçtiği yükseklik görünüyor.
+
+### Performance
+
+- yt-dlp artık paketlenmemiş sürümüyle çalışıyor (`tools\ytdlp\<sürüm>`). Ölçümde tek dosyalı `yt-dlp.exe` her açılışta yaklaşık 1000 ms, paketlenmemiş sürüm yaklaşık 300 ms sürdü. Bu sürüm kendini güncelleyemediği için Spattube yeni sürümü indiriyor, sürümün SHA-256 sağlama dosyasıyla karşılaştırıyor, `--version` ile bir kez deniyor ve ancak o zaman geçiyor. Eski sürüm sonraki açılışta siliniyor. Kurulum olmazsa tek dosyalı sürüme dönülüyor.
+- İndirme, seçenek panelinin yaptığı çözümlemeyi yeniden kullanıyor (`--load-info-json`). Sonuç en çok 8 kayıt ve 3 dakika boyunca yalnız bellekte tutuluyor, indirme için geçici bir dosyaya yazılıp bitince siliniyor. Çözümleme artık çalışmazsa indirme kendiliğinden bağlantıdan yeniden başlıyor.
+- Motor sürümü, `yt-dlp.exe` değişene kadar hatırlanıyor. Sürümü okumak için yt-dlp her seferinde başlatılmıyor.
+
+### Build & Distribution
+
+- `source-manifest.json` değişen ve yeni dosyaların SHA-256 değerleriyle güncellendi. `deploy.cmd` ve `packaging/deploy.ps1` değişmedi.
+- Kaynak ZIP'inin köküne `deploy-v1.2.cmd` eklendi. Manifestte olmadığı için depoya gönderilmiyor. Kuru deneme yapar, onay ister ve `v1.2` etiketini gönderir.
+
+### Doğrulanacaklar
+
+Hiçbiri bu teslimde çalıştırılmadı.
+
+- `dotnet` derlemesi. `DownloadGroup`, `YtDlpClient`, `PlaylistOptions`, `MainWindow` ve genişletici başlık şablonu ilk kez derlenecek.
+- Çözümlemeyi yeniden kullanma: indirilen kalitenin seçilenle aynı olması, Tanılama'da `extract` satırının `reused resolve` ve daha kısa görünmesi. Kalite farklı çıkarsa ayarı kapatıp satırları paylaş.
+- Kalite etiketi: `FMT|` çıktısının yüksekliği doğru okuması. Ses indirmelerinde boş kalması beklenir.
+- Oynatma listesi: özel karakterli liste adı, 10'dan fazla video, iki eşzamanlı indirmede durum satırının en küçük sıralı etkin videoyu göstermesi, başarısızları yeniden deneme.
+- Uzantı: ayar kapatılınca düğmenin sekmeye dönüldüğünde (en çok 10 saniye içinde) kaybolması, uzantı simgesindeki düğmenin geçerli sekmeyi indirmesi.
+- oEmbed: Shorts ve `youtu.be` bağlantıları. Yaş kısıtlı videolarda cevap gelmeyebilir, sessizce atlanır.
+- Paketlenmemiş yt-dlp: ilk açılışta `tools\ytdlp\<sürüm>` kurulumu, sağlama toplamı denetimi, ardından başlangıcın yaklaşık 300 ms'e inmesi. Güncelleme akışı (yeni sürümün yanına kurulup geçilmesi, eski sürümün silinmesi), antivirüsün yeni klasörü taraması ve kurulum başarısız olursa tek dosyalı sürüme dönüş. Mevcut kurulumlarda eski `tools\yt-dlp.exe` yeni sürüm çalışınca siliniyor.
+- Uygulanmadı: oynatma listesi için tek işlemli indirme. Ölçüm gerektiriyor.
+
 ## v1.1
 
 Android arayüzü ve kuyruk kartı yenilendi, indirme aşamaları görünür hale geldi ve Windows seçenek paneli hızlandırıldı. En alttaki Doğrulanacaklar listesi cihazda ve gerçek tarayıcılarda denenmesi gereken noktaları içerir.

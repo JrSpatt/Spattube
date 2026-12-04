@@ -17,7 +17,7 @@ public partial class MainWindow : Window
         LoadSettings();
 
         ParBox.ValueChanged += (_, _) => SaveSettings();
-        foreach (var box in new[] { AskChk, MinimizeChk, AriaChk, AutoChk })
+        foreach (var box in new[] { AskChk, MinimizeChk, AriaChk, AutoChk, ReuseChk, ShowButtonChk })
             box.IsCheckedChanged += (_, _) => SaveSettings();
         foreach (var box in new[] { FormatBox, HeightBox, CornerBox, BrowserBox })
             box.SelectionChanged += (_, _) => SaveSettings();
@@ -61,7 +61,10 @@ public partial class MainWindow : Window
         ParBox.Value = s.MaxParallel;
         AriaChk.IsChecked = s.UseAria2;
         AutoChk.IsChecked = s.AutoUpdate;
+        ReuseChk.IsChecked = s.ReuseResolve;
+        ShowButtonChk.IsChecked = s.ShowPageButton;
         AskChk.IsChecked = !s.SkipPopup;
+        DiagText.Text = Diagnostics.Snapshot();
         _loading = false;
         UpdateSummary();
     }
@@ -72,6 +75,8 @@ public partial class MainWindow : Window
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "İndirme klasörünü seç" });
         if (folders.FirstOrDefault()?.TryGetLocalPath() is string path) { DirBox.Text = path; SaveSettings(); }
     }
+
+    private void RefreshDiagnostics(object? sender, RoutedEventArgs e) => DiagText.Text = Diagnostics.Snapshot();
 
     private async Task RefreshVersion()
     {
@@ -111,6 +116,8 @@ public partial class MainWindow : Window
         s.MaxParallel = (int)(ParBox.Value ?? 2);
         s.UseAria2 = AriaChk.IsChecked == true;
         s.AutoUpdate = AutoChk.IsChecked == true;
+        s.ReuseResolve = ReuseChk.IsChecked == true;
+        s.ShowPageButton = ShowButtonChk.IsChecked == true;
         s.SkipPopup = AskChk.IsChecked != true;
         s.MinimizeOnClose = MinimizeChk.IsChecked == true;
         s.ButtonCorner = Corners[CornerBox.SelectedIndex];

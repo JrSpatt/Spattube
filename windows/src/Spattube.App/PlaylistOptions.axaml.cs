@@ -43,6 +43,7 @@ public partial class PlaylistOptions : UserControl
                 _choices = list.Entries.Select(e => new PlaylistChoice(e)).ToArray();
                 foreach (var c in _choices) c.PropertyChanged += (_, _) => { if (!_batch) CountSelected(); };
                 Heading.Text = $"{_title} · {_choices.Length} video";
+                FolderHint.Text = $"Videolar “{_title}” adlı klasöre kaydedilir.";
                 Videos.ItemsSource = _choices;
                 Editor.IsEnabled = true;
                 CountSelected();
@@ -57,7 +58,10 @@ public partial class PlaylistOptions : UserControl
     {
         var count = _choices.Count(x => x.Selected);
         Status.Text = $"{count} video seçildi";
-        Next.Content = "Seçimi kontrol et";
+        Now.Content = count == _choices.Length ? $"Hepsini indir ({count})" : $"Seçili {count} videoyu indir";
+        Now.IsEnabled = count > 0;
+        Now.IsVisible = true;
+        Next.Content = "Önce kalitelerini kontrol et";
         Next.IsEnabled = count > 0;
     }
 
@@ -104,6 +108,23 @@ public partial class PlaylistOptions : UserControl
         Next.IsEnabled = count > 0;
     }
 
+    /// <summary>One click: queue every selected video without checking each one first. yt-dlp picks the best quality up to the chosen limit.</summary>
+    private void DownloadNow(object? s, RoutedEventArgs e)
+    {
+        if (App.Exiting || Format.SelectedItem is not string ext || Quality.SelectedItem is not int wanted) return;
+        var chosen = _choices.Where(c => c.Selected).ToArray();
+        if (chosen.Length == 0) return;
+        var group = new DownloadGroup(_title);
+        App.Manager.Groups.Insert(0, group);
+        foreach (var choice in chosen)
+        {
+            var request = new DownloadRequest(choice.Entry.Url, Audio, wanted, ext, AllowLower: true,
+                Index: choice.Entry.Index, Subdirectory: _title);
+            App.Manager.Enqueue(request, group).Title = choice.Entry.Title;
+        }
+        Dismissed?.Invoke();
+    }
+
     private async void Proceed(object? s, RoutedEventArgs e)
     {
         if (App.Exiting || Format.SelectedItem is not string ext || Quality.SelectedItem is not int wanted) return;
@@ -115,13 +136,14 @@ public partial class PlaylistOptions : UserControl
             {
                 if (lower && Fallback.SelectedIndex != 1) continue;
                 var request = new DownloadRequest(entry.Url, Audio, height, ext, Index: entry.Index,
-                    Subdirectory: Folder.IsChecked == true ? _title : null);
+                    Subdirectory: _title);
                 App.Manager.Enqueue(request, group).Title = entry.Title;
             }
             Dismissed?.Invoke();
             return;
         }
         Editor.IsEnabled = Next.IsEnabled = false;
+        Now.IsVisible = false;
         _ready.Clear();
         var selected = _choices.Where(c => c.Selected).ToArray();
         var audio = Audio;

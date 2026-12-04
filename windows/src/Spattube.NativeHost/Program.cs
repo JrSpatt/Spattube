@@ -18,12 +18,15 @@ while (true)
 
     var ok = false;
     string? corner = null;
+    var showButton = true;
     try
     {
         using var doc = JsonDocument.Parse(buf);
         if (doc.RootElement.TryGetProperty("type", out var type) && type.GetString() == "settings")
         {
-            corner = AppSettings.Load().ButtonCorner;
+            var loaded = AppSettings.Load();
+            corner = loaded.ButtonCorner;
+            showButton = loaded.ShowPageButton;
             ok = true;
         }
         else if (doc.RootElement.TryGetProperty("url", out var value) && value.GetString() is string url &&
@@ -34,7 +37,7 @@ while (true)
     }
     catch { }
 
-    var resp = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { ok, corner }));
+    var resp = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { ok, corner, showButton }));
     stdout.Write(BitConverter.GetBytes(resp.Length));
     stdout.Write(resp);
     stdout.Flush();

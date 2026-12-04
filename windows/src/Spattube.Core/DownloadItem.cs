@@ -34,7 +34,11 @@ public class DownloadItem : ObservableObject
     }
 
     public bool Failed => State == "Hata";
-    public string Quality => Request.Audio ? Request.Ext.ToUpperInvariant() : $"{Request.Height}p · {Request.Ext.ToUpperInvariant()}";
+    private int _actualHeight;
+    /// <summary>Height yt-dlp really chose. Zero until it reports it.</summary>
+    public int ActualHeight { get => _actualHeight; set { if (SetProperty(ref _actualHeight, value)) OnPropertyChanged(nameof(Quality)); } }
+    public string Quality => Request.Audio ? Request.Ext.ToUpperInvariant()
+        : $"{(ActualHeight > 0 ? ActualHeight : Request.Height)}p · {Request.Ext.ToUpperInvariant()}";
     public ICommand OpenFileCommand { get; }
     public ICommand RetryCommand { get; }
     public ICommand CancelCommand { get; }
