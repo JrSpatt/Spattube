@@ -1,5 +1,9 @@
 # Spattube değişiklikleri
 
+## v2.1.1
+
+- Android indirme seçeneklerinde eksik Compose `Modifier` içe aktarımı eklendi. Kalite ve biçim satırlarında bildirilen iki Kotlin hatası giderildi.
+
 ## v2.1
 
 Android'de eski arayüzden tamamen çıkış. Ayarlar yeni tasarıma taşındı ve uygulama içinden indirirken kalite artık soruluyor. Aşağıdaki her madde kaynakta uygulandı. Derleme ve test yapılmadı, doğrulanacak noktalar en altta.
