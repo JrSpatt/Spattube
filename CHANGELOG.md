@@ -1,5 +1,43 @@
 # Spattube değişiklikleri
 
+## v2.1
+
+Android'de eski arayüzden tamamen çıkış. Ayarlar yeni tasarıma taşındı ve uygulama içinden indirirken kalite artık soruluyor. Aşağıdaki her madde kaynakta uygulandı. Derleme ve test yapılmadı, doğrulanacak noktalar en altta.
+
+### Added
+
+- İndir'e basınca açılan seçenek penceresi: Video veya Ses, kalite (En iyi, 2160p'den 360p'ye, ses için 192, 128 ve 64 kbps) ve biçim (MP4, MKV, WEBM, MP3, M4A, OPUS). Son seçim hatırlanıyor. Varsayılan biçim, eski ayardaki video ve ses biçiminden geliyor.
+- Yeni ayarlar ekranı, ekranların üstüne kayarak açılıyor: paylaşımdan hızlı indirme, eşzamanlı indirme, indirme başına parça, aria2c, varsayılan video ve ses biçimi, kapak resmini gömme, bölümler, altyazı, SponsorBlock, tema, dil, yt-dlp otomatik güncelleme ve şimdi güncelle, Hakkında (sürüm, YTDLnis atfı, GPLv3). Ayarlar, motorun zaten kullandığı anahtarları okuyup yazıyor.
+- Tema seçimi: Sistem, Açık, Koyu.
+
+### Improved
+
+- Paylaşım menüsünden gelen bağlantı, hızlı indirme kapalıyken artık eski kart yerine yeni seçenek penceresini açıyor.
+- Dışarıdan açılan bağlantılar (paylaşım ve bağlantı açma) İndir sekmesinde seçenek penceresiyle başlıyor.
+- Bildirimlerdeki yeniden yapılandırma istekleri Kuyruk sekmesine gidiyor.
+
+### Removed
+
+- Eski ayarlar ekranlarına ve eski ana ekranlara artık hiçbir yoldan ulaşılmıyor: başlatıcı, kısayollar, bağlantılar, paylaşım ve bildirimler yeni arayüzü açıyor. Eski etkinlik yalnızca intent'i devrediyor.
+- Dil ayarı, sistemin uygulama dili ekranına yönlendiriyor (Android 13 ve üzeri).
+
+### Build & Distribution
+
+- Yeni bağımlılık eklenmedi. `source-manifest.json` güncellendi. `deploy-v2.1.cmd` eklendi, `deploy-v2.0.cmd` kaldırıldı.
+- Eski arayüzün kodu (parçalar, adaptörler, XML dosyaları) bu sürümde yerinde duruyor ama hiçbir yerden açılmıyor. Derleme yeşil olduktan sonra ayrı bir adımda siliniyor, böylece kör toplu silme derleme hatası riskini artırmıyor.
+
+### Doğrulanacaklar
+
+Hiçbiri bu teslimde çalıştırılmadı.
+
+- Derleme: `AlertDialog` içeriği, `AnimatedVisibility` ve `Switch(onCheckedChange = null)` kullanımı, `Format(format_id = ...)` adlı parametreler, `UpdateUtil.updateYTDL()` dönüşü. İlk `error:` satırını getir.
+- Kalite seçimi: seçilen kalitenin ve biçimin gerçekten indirilen dosyada görünmesi (örneğin 720p ve MKV, 128 kbps ve M4A). Genel kalite kimlikleri (`720p_ytdlnisgeneric`, `ba`) eski motorla aynı yoldan işleniyor.
+- Ayarlar: anahtarların eski değerleri okuması (özellikle `concurrent_downloads` ve `concurrent_fragments` Int olarak saklanıyor mu), değişikliğin sonraki indirmede etkili olması.
+- Tema: Açık, Koyu ve Sistem seçimlerinin anında uygulanması ve durum çubuğu simgelerinin rengi.
+- Paylaşım: hızlı indirme açıkken doğrudan kuyruğa girmesi, kapalıyken uygulamanın İndir sekmesinde pencerenin açılması.
+- Bildirim ve kısayollar: yeni arayüzün doğru sekmede açılması.
+- Dil satırı Android 13'ün altında görünmüyor.
+
 ## v2.0
 
 Android arayüzünün yeniden yazılmasının ilk bölümü. Ana ekranlar sıfırdan Jetpack Compose ve Material 3 ile yazıldı. Ayarlar ve eski ekranların temizliği sonraki bölümde. Aşağıdaki her madde kaynakta uygulandı. Derleme ve test yapılmadı, doğrulanacak noktalar en altta.

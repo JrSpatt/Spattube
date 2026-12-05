@@ -57,8 +57,12 @@ private val SpattubeShapes = Shapes(
 )
 
 @Composable
-fun SpattubeTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun SpattubeTheme(mode: String = "system", content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme()
+    }
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect

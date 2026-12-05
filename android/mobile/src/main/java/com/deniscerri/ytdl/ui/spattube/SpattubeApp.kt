@@ -1,6 +1,11 @@
 package com.deniscerri.ytdl.ui.spattube
 
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,7 +21,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Three screens in one pager: Download, Queue, Downloads. The floating bar and the pager share one state,
- * so swiping and tapping always agree.
+ * so swiping and tapping always agree. Settings slide in over everything.
  */
 @Composable
 fun SpattubeApp(
@@ -41,6 +49,7 @@ fun SpattubeApp(
 ) {
     val pager = rememberPagerState(initialPage = startPage) { 3 }
     val scope = rememberCoroutineScope()
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val runningCount by downloads.activePausedDownloadsCount.collectAsState(initial = 0)
     val waitingCount by downloads.queuedDownloadsCount.collectAsState(initial = 0)
 
@@ -48,17 +57,25 @@ fun SpattubeApp(
     LaunchedEffect(activity.requestedPage) {
         val page = activity.requestedPage
         if (page in 0..2) {
+            showSettings = false
             pager.animateScrollToPage(page)
             activity.requestedPage = -1
         }
     }
+    // A link arrived from another app: show the Download tab, where the options open.
+    LaunchedEffect(activity.incomingLink) {
+        if (activity.incomingLink != null) {
+            showSettings = false
+            pager.animateScrollToPage(0)
+        }
+    }
 
-    // Back goes to the Download tab first, then leaves the app.
+    // Back closes settings first, then goes to the Download tab, then leaves the app.
     val dispatcher = activity.onBackPressedDispatcher
-    DisposableEffect(pager.currentPage) {
-        val callback = object : OnBackPressedCallback(pager.currentPage != 0) {
+    DisposableEffect(showSettings, pager.currentPage) {
+        val callback = object : OnBackPressedCallback(showSettings || pager.currentPage != 0) {
             override fun handleOnBackPressed() {
-                scope.launch { pager.animateScrollToPage(0) }
+                if (showSettings) showSettings = false else scope.launch { pager.animateScrollToPage(0) }
             }
         }
         dispatcher.addCallback(callback)
@@ -72,7 +89,10 @@ fun SpattubeApp(
                     downloads = downloads,
                     cookies = cookies,
                     runningCount = runningCount + waitingCount,
-                    onOpenSettings = { activity.openSettings() },
+                    incoming = activity.incomingLink,
+                    incomingAudio = activity.incomingAudio,
+                    onIncomingHandled = { activity.incomingLink = null },
+                    onOpenSettings = { showSettings = true },
                     onOpenQueue = { scope.launch { pager.animateScrollToPage(1) } }
                 )
                 1 -> QueueScreen(downloads)
@@ -94,5 +114,17 @@ fun SpattubeApp(
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(start = 28.dp, end = 28.dp, bottom = 14.dp)
         )
+        AnimatedVisibility(
+            visible = showSettings,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut()
+        ) {
+            SettingsScreen(
+                themeMode = activity.themeMode,
+                onThemeChange = { activity.changeTheme(it) },
+                onBack = { showSettings = false }
+            )
+        }
     }
 }

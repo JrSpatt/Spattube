@@ -17,6 +17,7 @@ import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.ui.BaseActivity
+import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.util.Extensions.extractURL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -106,15 +107,12 @@ class ShareActivity : BaseActivity() {
     }
 
     private fun showCard(url: String, type: DownloadType) {
-        if (!showingCard) setContentView(R.layout.activity_share)
-        showingCard = true
-        val model = ViewModelProvider(this)[DownloadCardViewModel::class.java]
-        model.setResultItem(downloads.createEmptyResultItem(url))
-        model.setDownloadItem(null)
-        val nav = (supportFragmentManager.findFragmentById(R.id.frame_layout) as NavHostFragment).navController
-        nav.setGraph(R.navigation.share_nav_graph, Bundle().apply {
-            putSerializable("type", type)
-            putBoolean("explicit_configuration", true)
-        })
+        // The choice of quality and format is part of the new interface.
+        startActivity(
+            Intent(this, SpattubeActivity::class.java)
+                .putExtra(SpattubeActivity.EXTRA_LINK, url)
+                .putExtra("TYPE", type.name)
+        )
+        finish()
     }
 }

@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
@@ -34,6 +35,13 @@ class SpattubeActivity : BaseActivity() {
     /** A tab another part of the app wants to show (-1 for none). */
     var requestedPage by mutableIntStateOf(-1)
 
+    /** A link that came from another app and waits for a choice of quality and format. */
+    var incomingLink by mutableStateOf<String?>(null)
+    var incomingAudio by mutableStateOf<Boolean?>(null)
+
+    /** "system", "light" or "dark". */
+    var themeMode by mutableStateOf("system")
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -44,10 +52,12 @@ class SpattubeActivity : BaseActivity() {
         window.navigationBarColor = Color.TRANSPARENT
 
         askForNotificationsOnce()
+        themeMode = PreferenceManager.getDefaultSharedPreferences(this).getString("sp2_theme", "system") ?: "system"
+        readIncoming(intent)
         val startPage = pageFor(intent)
         setContentView(ComposeView(this).apply {
             setContent {
-                SpattubeTheme {
+                SpattubeTheme(themeMode) {
                     SpattubeApp(this@SpattubeActivity, downloads, history, cookies, startPage)
                 }
             }
@@ -57,15 +67,25 @@ class SpattubeActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val page = pageFor(intent)
-        if (page >= 0) requestedPage = page
+        readIncoming(intent)
+        if (intent.getStringExtra("destination") != null || intent.getLongExtra("reconfigure", 0L) != 0L) {
+            requestedPage = pageFor(intent)
+        }
     }
 
-    /** Settings still use the old screens. */
-    fun openSettings() {
-        startActivity(Intent(this, MainActivity::class.java)
-            .putExtra(EXTRA_LEGACY, true)
-            .putExtra(EXTRA_OPEN_MORE, true))
+    fun changeTheme(mode: String) {
+        themeMode = mode
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putString("sp2_theme", mode).apply()
+    }
+
+    private fun readIncoming(intent: Intent) {
+        val link = linkFrom(intent) ?: return
+        incomingLink = link
+        incomingAudio = when (intent.getStringExtra("TYPE")) {
+            "audio" -> true
+            "video" -> false
+            else -> null
+        }
     }
 
     private fun askForNotificationsOnce() {
@@ -81,29 +101,38 @@ class SpattubeActivity : BaseActivity() {
     companion object {
         const val EXTRA_LEGACY = "spattube_legacy_ui"
         const val EXTRA_OPEN_MORE = "spattube_open_more"
+        const val EXTRA_LINK = "spattube_link"
 
         /** The tab a notification or shortcut points to. Download is the default. */
-        fun pageFor(intent: Intent?): Int = when (intent?.getStringExtra("destination")) {
-            "Queue" -> 1
-            "Downloads" -> 2
+        fun pageFor(intent: Intent?): Int = when {
+            intent?.getStringExtra("destination") == "Queue" -> 1
+            intent?.getStringExtra("destination") == "Downloads" -> 2
+            intent != null && intent.getLongExtra("reconfigure", 0L) != 0L -> 1
             else -> 0
+        }
+
+        /** The first web link in a shared text, a link that was opened, or one forwarded by the old launcher. */
+        fun linkFrom(intent: Intent?): String? {
+            val raw = intent?.getStringExtra(EXTRA_LINK) ?: when (intent?.action) {
+                Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                Intent.ACTION_VIEW -> intent.dataString
+                else -> null
+            }
+            return raw?.let { Regex("""https?://\S+""").find(it)?.value }
         }
 
         /**
          * Plain launches and notification taps open the new interface. Shared files and links, reconfigure
          * requests and the settings hand-off stay with the old activity.
          */
-        fun shouldTakeOver(intent: Intent): Boolean {
-            if (intent.getBooleanExtra(EXTRA_LEGACY, false)) return false
-            if (intent.type != null || intent.getLongExtra("reconfigure", 0L) != 0L) return false
-            return when (intent.action) {
-                null, Intent.ACTION_MAIN -> true
-                Intent.ACTION_VIEW -> intent.getStringExtra("destination") != null
-                else -> false
-            }
-        }
+        @Suppress("UNUSED_PARAMETER")
+        fun shouldTakeOver(intent: Intent): Boolean = true
 
         fun forward(context: Context, source: Intent): Intent =
-            Intent(context, SpattubeActivity::class.java).putExtra("destination", source.getStringExtra("destination"))
+            Intent(context, SpattubeActivity::class.java)
+                .putExtra("destination", source.getStringExtra("destination"))
+                .putExtra("reconfigure", source.getLongExtra("reconfigure", 0L))
+                .putExtra("TYPE", source.getStringExtra("TYPE"))
+                .putExtra(EXTRA_LINK, linkFrom(source))
     }
 }

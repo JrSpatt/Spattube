@@ -98,8 +98,7 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Launcher, shortcuts and notification taps open the new interface. Shared links and the
-        // settings hand-off stay on these old screens until they are rewritten.
+        // Everything now opens the new interface. This old activity only hands the intent over.
         if (SpattubeActivity.shouldTakeOver(intent)) {
             startActivity(SpattubeActivity.forward(this, intent))
             finish()

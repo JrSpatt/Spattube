@@ -17,7 +17,8 @@
 - [ ] Remove the old bottom bar code together with the old screens.
 - [ ] Fewer screens: Download, Queue, Downloads. Settings from the top bar. Remove command templates, source observing and extra log screens.
 - [ ] New interface written from scratch with Jetpack Compose and Material 3 over the existing database, view models and download worker.
-- [ ] About 137 settings reduced to about 20. Setting keys stay the same. Hidden settings keep safe defaults.
+- [x] About 137 settings reduced to about 20, in a new settings screen. Setting keys stay the same. Hidden settings keep safe defaults.
+- [x] The old screens are no longer reachable: every launch, shortcut, link and notification opens the new interface. The old code is deleted in the next step, after the build is green.
 - [ ] New English and Turkish strings. Unused old strings removed.
 - [ ] Keep GPLv3, credit to YTDLnis, the application ID, saved preferences and history.
 - [ ] Ideas: notification title with the short source name, undo message after sharing, clipboard link suggestion, speed profiles, retry hints for common errors.
@@ -40,7 +41,8 @@
 - [ ] Eski alt çubuk kodunu eski ekranlarla birlikte silmek.
 - [ ] Daha az ekran: İndir, Kuyruk, İndirilenler. Ayarlar üst çubuktan. Komut şablonları, kaynak izleme ve ek günlük ekranları kalkar.
 - [ ] Mevcut veri tabanı, ViewModel ve indirme işçisi üzerinde Jetpack Compose ve Material 3 ile sıfırdan yeni arayüz.
-- [ ] Yaklaşık 137 ayar yaklaşık 20’ye iner. Ayar anahtarları aynı kalır. Gizlenen ayarlar güvenli varsayılanda kalır.
+- [x] Yaklaşık 137 ayar, yeni bir ayarlar ekranında yaklaşık 20’ye indi. Ayar anahtarları aynı kalır. Gizlenen ayarlar güvenli varsayılanda kalır.
+- [x] Eski ekranlara artık ulaşılamıyor: her başlatma, kısayol, bağlantı ve bildirim yeni arayüzü açıyor. Eski kod, derleme yeşil olunca sonraki adımda silinecek.
 - [ ] Yeni İngilizce ve Türkçe metinler. Kullanılmayan eski metinler silinir.
 - [ ] GPLv3, YTDLnis atfı, uygulama kimliği, kayıtlı tercihler ve geçmiş korunur.
 - [ ] Fikirler: bildirim başlığında kısa kaynak adı, paylaşım sonrası geri al mesajı, panodaki bağlantı önerisi, hız profilleri, sık hatalar için yeniden deneme ipuçları.

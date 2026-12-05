@@ -47,7 +47,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +73,9 @@ fun HomeScreen(
     downloads: DownloadViewModel,
     cookies: CookieViewModel,
     runningCount: Int,
+    incoming: String?,
+    incomingAudio: Boolean?,
+    onIncomingHandled: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenQueue: () -> Unit
 ) {
@@ -84,21 +90,42 @@ fun HomeScreen(
     val addedText = stringResource(R.string.sp2_added)
     val invalidText = stringResource(R.string.sp2_invalid_link)
 
+    // The link waiting for a choice of quality and format, and an optional type from the caller.
+    var optionsFor by remember { mutableStateOf<String?>(null) }
+    var optionsAudio by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(incoming) {
+        if (incoming != null) {
+            optionsFor = incoming
+            optionsAudio = incomingAudio
+            onIncomingHandled()
+        }
+    }
+
     fun start(raw: String) {
         val url = LinkPattern.find(raw)?.value
         if (url == null) {
             Toast.makeText(context, invalidText, Toast.LENGTH_SHORT).show()
             return
         }
+        optionsFor = url
+        optionsAudio = null
+    }
+
+    fun queue(url: String, choice: DownloadChoice) {
         if (busy) return
         busy = true
         scope.launch {
-            // Same steps as the quick share: refresh cookies, pick the type, build the item, queue it.
+            // Refresh cookies when they are used, build the item with the chosen format, queue it.
             val message = withContext(Dispatchers.IO) {
                 try {
-                    cookies.updateCookiesFile().join()
-                    val type = downloads.getDownloadType(url = url)
+                    if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("use_cookies", false)) {
+                        cookies.updateCookiesFile().join()
+                    }
+                    val type = if (choice.audio) DownloadType.audio else DownloadType.video
                     val item = downloads.createDownloadItemFromResult(null, url, type)
+                    item.type = type
+                    item.format = Format(format_id = choice.formatId, container = choice.container, format_note = choice.label)
+                    item.container = choice.container
                     downloads.queueDownloads(listOf(item)).message
                 } catch (e: Exception) {
                     e.message ?: ""
@@ -109,6 +136,19 @@ fun HomeScreen(
             clipboardLink = null
             Toast.makeText(context, message.ifBlank { addedText }, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    val target = optionsFor
+    if (target != null) {
+        DownloadOptionsDialog(
+            url = target,
+            startAsAudio = optionsAudio,
+            onDismiss = { optionsFor = null },
+            onConfirm = { choice ->
+                optionsFor = null
+                queue(target, choice)
+            }
+        )
     }
 
     Column(
