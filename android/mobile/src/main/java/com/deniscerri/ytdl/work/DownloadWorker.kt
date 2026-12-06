@@ -18,7 +18,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.deniscerri.ytdl.App
-import com.deniscerri.ytdl.MainActivity
+import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.database.DBManager
@@ -117,7 +117,7 @@ class DownloadWorker(
         val metrics = DisplayMetrics()
         val resources = Resources(context.assets, metrics, confTmp)
 
-        val openQueueIntent = Intent(context, MainActivity::class.java)
+        val openQueueIntent = Intent(context, SpattubeActivity::class.java)
         openQueueIntent.setAction(Intent.ACTION_VIEW)
         openQueueIntent.putExtra("destination", "Queue")
         val openDownloadQueue = PendingIntent.getActivity(

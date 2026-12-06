@@ -1,5 +1,6 @@
 package com.deniscerri.ytdl.ui.spattube
 
+import androidx.compose.foundation.clickable
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,7 @@ import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.util.FileUtil
-import com.deniscerri.ytdl.util.UiUtil
+import com.deniscerri.ytdl.util.MediaActions
 import java.text.DateFormat
 import java.util.Date
 
@@ -100,9 +101,12 @@ fun LibraryScreen(activity: Activity, history: HistoryViewModel) {
                     val details = listOf(item.author, item.format.format_note, dateText(item.time)).filter { it.isNotBlank() }.joinToString(" · ")
                     Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                            if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(androidx.compose.ui.platform.LocalContext.current).getStringSet("hide_thumbnails", emptySet()).orEmpty().contains("downloads")) Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                             Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).clickable {
+                                if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getString("history_quick_action", "share") == "open") MediaActions.openOrShareFiles(activity, item.downloadPath, true)
+                                else FileUtil.shareFileIntent(context, item.downloadPath)
+                            }) {
                                 Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(details, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -110,7 +114,7 @@ fun LibraryScreen(activity: Activity, history: HistoryViewModel) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SpIconButton(SpattubeIcons.Open, stringResource(R.string.sp2_open),
-                                        { UiUtil.openOrShareFiles(activity, item.downloadPath, true) })
+                                        { MediaActions.openOrShareFiles(activity, item.downloadPath, true) })
                                     SpIconButton(SpattubeIcons.Share, stringResource(R.string.sp2_share),
                                         { FileUtil.shareFileIntent(context, item.downloadPath) })
                                 }

@@ -54,6 +54,7 @@ import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -101,10 +102,30 @@ fun HomeScreen(
         }
     }
 
+    var results by remember { mutableStateOf(emptyList<com.deniscerri.ytdl.database.models.ResultItem>()) }
+    var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    val emptyText = stringResource(R.string.sp_search_empty)
+    val errorText = stringResource(R.string.sp_action_failed)
+
     fun start(raw: String) {
         val url = LinkPattern.find(raw)?.value
         if (url == null) {
-            Toast.makeText(context, invalidText, Toast.LENGTH_SHORT).show()
+            val query = raw.trim()
+            if (query.isEmpty() || query.contains("://") || busy) {
+                Toast.makeText(context, invalidText, Toast.LENGTH_SHORT).show()
+                return
+            }
+            searchJob?.cancel()
+            searching = true
+            searchJob = scope.launch {
+                try {
+                    results = withContext(Dispatchers.IO) { downloads.searchYouTube(query) }
+                    if (results.isEmpty()) Toast.makeText(context, emptyText, Toast.LENGTH_SHORT).show()
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { Toast.makeText(context, e.localizedMessage ?: errorText, Toast.LENGTH_LONG).show() }
+                finally { if (kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.isActive == true) searching = false }
+            }
             return
         }
         optionsFor = url
@@ -126,15 +147,22 @@ fun HomeScreen(
                     item.type = type
                     item.format = Format(format_id = choice.formatId, container = choice.container, format_note = choice.label)
                     item.container = choice.container
-                    downloads.queueDownloads(listOf(item)).message
-                } catch (e: Exception) {
-                    e.message ?: ""
+                    if (choice.audio && choice.formatId.endsWith("kbps_ytdlnisgeneric"))
+                        item.audioPreferences.bitrate = choice.formatId.substringBefore("kbps") + "K"
+                    Result.success(downloads.queueDownloads(listOf(item)).message)
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) {
+                    return@withContext Result.failure<String>(e)
                 }
             }
             busy = false
+            if (message.isFailure) {
+                Toast.makeText(context, message.exceptionOrNull()?.localizedMessage?.takeIf { it.isNotBlank() } ?: errorText, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             link = ""
             clipboardLink = null
-            Toast.makeText(context, message.ifBlank { addedText }, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, message.getOrThrow().ifBlank { addedText }, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -170,7 +198,7 @@ fun HomeScreen(
             Column(Modifier.padding(16.dp)) {
                 TextField(
                     value = link,
-                    onValueChange = { link = it },
+                    onValueChange = { searchJob?.cancel(); searching = false; results = emptyList(); link = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.sp2_link_placeholder)) },
                     singleLine = true,
@@ -183,7 +211,7 @@ fun HomeScreen(
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent
                     ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { start(link) })
                 )
                 Spacer(Modifier.height(14.dp))
@@ -194,13 +222,19 @@ fun HomeScreen(
                     ) { Text(stringResource(R.string.sp2_paste)) }
                     Button(
                         onClick = { start(link) },
-                        enabled = link.isNotBlank() && !busy,
+                        enabled = link.isNotBlank() && !busy && !searching,
                         modifier = Modifier.weight(1f), shape = CircleShape
-                    ) { Text(stringResource(R.string.sp2_download)) }
+                    ) { Text(stringResource(if (link.isNotBlank() && !LinkPattern.containsMatchIn(link)) R.string.search else R.string.sp2_download)) }
                 }
             }
         }
 
+        if (searching) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+        results.take(25).forEach { result ->
+            TextButton(onClick = { optionsFor = result.url; optionsAudio = null }) {
+                Text(result.title.ifBlank { result.url }, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
         val suggestion = clipboardLink
         if (suggestion != null && link.isBlank()) {
             Spacer(Modifier.height(16.dp))

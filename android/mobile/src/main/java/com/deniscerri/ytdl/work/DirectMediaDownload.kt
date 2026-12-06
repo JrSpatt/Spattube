@@ -56,6 +56,8 @@ internal object DirectMediaDownload {
         if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
         if (item.type !in setOf(DownloadType.audio, DownloadType.video) ||
             ext !in (if (item.type == DownloadType.audio) audio else video)) return null
+        // A byte copy cannot apply a requested resolution or encoding bitrate.
+        if (item.format.format_id !in setOf("", "0", "ba", "best", "bv")) return null
         val options = item.videoPreferences
         if (item.customFileNameTemplate != "%(uploader).30B - %(title).170B" ||
             item.downloadSections.isNotBlank() || item.extraCommands.isNotBlank() ||
@@ -66,7 +68,7 @@ internal object DirectMediaDownload {
             item.container.lowercase(Locale.ROOT) !in setOf("", "default", ext) ||
             preferences.getBoolean("use_cookies", false) || !preferences.getString("proxy", "").isNullOrBlank() ||
             !preferences.getString("limit_rate", "").isNullOrBlank() ||
-            !preferences.getString("user_agent", "").isNullOrBlank()) return null
+            (preferences.getBoolean("use_header", false) && !preferences.getString("useragent_header", "").isNullOrBlank())) return null
 
         val fileName = name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")
         val output = File(directory, fileName.substringBeforeLast('.').take(110).ifBlank { "media" } + "." + ext)

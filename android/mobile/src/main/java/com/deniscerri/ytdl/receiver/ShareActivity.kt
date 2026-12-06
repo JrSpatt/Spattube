@@ -8,15 +8,12 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.fragment.NavHostFragment
 import androidx.preference.PreferenceManager
-import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
-import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
-import com.deniscerri.ytdl.ui.BaseActivity
+import androidx.activity.ComponentActivity
 import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.util.Extensions.extractURL
 import kotlinx.coroutines.CancellationException
@@ -27,23 +24,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-class ShareActivity : BaseActivity() {
+class ShareActivity : ComponentActivity() {
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val downloads by lazy { ViewModelProvider(this)[DownloadViewModel::class.java] }
     private val requests = Mutex()
-    private var showingCard = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        showingCard = savedInstanceState?.getBoolean("showing_card") == true
-        if (showingCard) setContentView(R.layout.activity_share)
-        else handle(intent)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean("showing_card", showingCard)
-        super.onSaveInstanceState(outState)
+        handle(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -57,11 +46,6 @@ class ShareActivity : BaseActivity() {
             Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
-        }
-        if (raw == null && intent.action == Intent.ACTION_SEND) {
-            startActivity(Intent(intent).setClass(this, MainActivity::class.java))
-            finish()
-            return
         }
         val candidate = raw?.trim()?.let { if (it.any(Char::isWhitespace)) it.extractURL() else it }
         val link = candidate?.toHttpUrlOrNull()
@@ -80,14 +64,13 @@ class ShareActivity : BaseActivity() {
         val aliasQuick = packageManager.getActivityInfo(componentName, PackageManager.GET_META_DATA)
             .metaData?.getBoolean("quick_run_background") == true
         val quick = aliasQuick || intent.getBooleanExtra("BACKGROUND", false) ||
-            intent.getBooleanExtra("quick_download", preferences.getBoolean("quick_download", true)) ||
-            !preferences.getBoolean("download_card", true)
+            intent.getBooleanExtra("quick_download", preferences.getBoolean("quick_download", true))
         lifecycleScope.launch {
             requests.withLock {
                 if (preferences.getBoolean("use_cookies", false)) {
                     ViewModelProvider(this@ShareActivity)[CookieViewModel::class.java].updateCookiesFile().join()
                 }
-                val type = requestedType ?: downloads.getDownloadType(url = url)
+                val type = (requestedType ?: downloads.getDownloadType(url = url)).let { if (it == DownloadType.audio) it else DownloadType.video }
                 if (quick) {
                     try {
                         val message = withContext(Dispatchers.IO) {

@@ -17,17 +17,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
-import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
-import com.deniscerri.ytdl.ui.BaseActivity
+import androidx.appcompat.app.AppCompatActivity
 
-/**
- * The new Spattube interface. The old screens stay in [MainActivity] and are only reached from here
- * for settings until those are rewritten.
- */
-class SpattubeActivity : BaseActivity() {
+/** Hosts the download, queue and library screens. */
+class SpattubeActivity : AppCompatActivity() {
     private val downloads by lazy { ViewModelProvider(this)[DownloadViewModel::class.java] }
     private val history by lazy { ViewModelProvider(this)[HistoryViewModel::class.java] }
     private val cookies by lazy { ViewModelProvider(this)[CookieViewModel::class.java] }
@@ -39,7 +35,7 @@ class SpattubeActivity : BaseActivity() {
     var incomingLink by mutableStateOf<String?>(null)
     var incomingAudio by mutableStateOf<Boolean?>(null)
 
-    /** "system", "light" or "dark". */
+    /** Display mode shared by the three pages and settings. */
     var themeMode by mutableStateOf("system")
 
     private val notificationPermission =
@@ -52,7 +48,13 @@ class SpattubeActivity : BaseActivity() {
         window.navigationBarColor = Color.TRANSPARENT
 
         askForNotificationsOnce()
-        themeMode = PreferenceManager.getDefaultSharedPreferences(this).getString("sp2_theme", "system") ?: "system"
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        themeMode = prefs.getString("sp2_theme", null) ?: when (prefs.getString("ytdlnis_theme", "System")) {
+            "HighContrast" -> "contrast"
+            "Dark" -> "dark"
+            "Light" -> "light"
+            else -> "system"
+        }
         readIncoming(intent)
         val startPage = pageFor(intent)
         setContentView(ComposeView(this).apply {
@@ -68,7 +70,7 @@ class SpattubeActivity : BaseActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readIncoming(intent)
-        if (intent.getStringExtra("destination") != null || intent.getLongExtra("reconfigure", 0L) != 0L) {
+        if (intent.getStringExtra("destination") != null || intent.hasExtra("reconfigure")) {
             requestedPage = pageFor(intent)
         }
     }
@@ -99,15 +101,13 @@ class SpattubeActivity : BaseActivity() {
     }
 
     companion object {
-        const val EXTRA_LEGACY = "spattube_legacy_ui"
-        const val EXTRA_OPEN_MORE = "spattube_open_more"
         const val EXTRA_LINK = "spattube_link"
 
         /** The tab a notification or shortcut points to. Download is the default. */
         fun pageFor(intent: Intent?): Int = when {
             intent?.getStringExtra("destination") == "Queue" -> 1
             intent?.getStringExtra("destination") == "Downloads" -> 2
-            intent != null && intent.getLongExtra("reconfigure", 0L) != 0L -> 1
+            intent != null && intent.hasExtra("reconfigure") -> 1
             else -> 0
         }
 
@@ -121,18 +121,5 @@ class SpattubeActivity : BaseActivity() {
             return raw?.let { Regex("""https?://\S+""").find(it)?.value }
         }
 
-        /**
-         * Plain launches and notification taps open the new interface. Shared files and links, reconfigure
-         * requests and the settings hand-off stay with the old activity.
-         */
-        @Suppress("UNUSED_PARAMETER")
-        fun shouldTakeOver(intent: Intent): Boolean = true
-
-        fun forward(context: Context, source: Intent): Intent =
-            Intent(context, SpattubeActivity::class.java)
-                .putExtra("destination", source.getStringExtra("destination"))
-                .putExtra("reconfigure", source.getLongExtra("reconfigure", 0L))
-                .putExtra("TYPE", source.getStringExtra("TYPE"))
-                .putExtra(EXTRA_LINK, linkFrom(source))
     }
 }

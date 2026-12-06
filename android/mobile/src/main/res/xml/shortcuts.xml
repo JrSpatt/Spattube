@@ -1,1 +1,17 @@
-<shortcuts></shortcuts>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@mipmap/spattube_launcher" android:shortcutShortLabel="@string/search">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.spatt.spattube" android:targetClass="com.deniscerri.ytdl.ui.spattube.SpattubeActivity">
+            <extra android:name="destination" android:value="Search" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="downloads" android:enabled="true" android:icon="@mipmap/spattube_launcher" android:shortcutShortLabel="@string/downloads">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.spatt.spattube" android:targetClass="com.deniscerri.ytdl.ui.spattube.SpattubeActivity">
+            <extra android:name="destination" android:value="Downloads" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="queue" android:enabled="true" android:icon="@mipmap/spattube_launcher" android:shortcutShortLabel="@string/download_queue">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.spatt.spattube" android:targetClass="com.deniscerri.ytdl.ui.spattube.SpattubeActivity">
+            <extra android:name="destination" android:value="Queue" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -24,15 +24,19 @@ public class DownloadGroup(string? title) : ObservableObject
     {
         get
         {
-            var active = Items.FirstOrDefault(x => x.State == "İndiriliyor") ?? Items.FirstOrDefault(x => x.State == "Sırada");
-            if (active == null)
+            var lines = new List<string>();
+            for (int i = 0; i < Items.Count; ++i)
             {
-                var failed = Items.Count(x => x.Failed);
-                return failed > 0 ? $"{failed} video indirilemedi" : "";
+                var item = Items[i];
+                if (item.State != "İndiriliyor") continue;
+                string extra = string.Join(" · ", new[] { item.Speed, string.IsNullOrEmpty(item.Eta) ? "" : "kalan " + item.Eta }
+                    .Where(x => !string.IsNullOrEmpty(x)));
+                lines.Add($"{i + 1}/{Items.Count} · {item.Title} · {item.Quality}" + (extra.Length > 0 ? " · " + extra : ""));
             }
-            var extra = string.Join(" · ", new[] { active.Speed, string.IsNullOrEmpty(active.Eta) ? "" : "kalan " + active.Eta }
-                .Where(x => !string.IsNullOrEmpty(x)));
-            return $"{Items.IndexOf(active) + 1}/{Items.Count} · {active.Title} · {active.Quality}" + (extra.Length > 0 ? " · " + extra : "");
+            int failed = Items.Count(x => x.Failed);
+            if (failed > 0) lines.Add($"{failed} video indirilemedi");
+            if (lines.Count == 0 && Items.Any(x => x.State == "Sırada")) lines.Add("Sırada");
+            return string.Join(Environment.NewLine, lines);
         }
     }
 

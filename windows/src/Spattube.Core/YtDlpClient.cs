@@ -83,9 +83,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         try
         {
             // The unpacked build has no self-update. Spattube installs the new version itself.
-            var result = tools.EngineIsUnpacked
-                ? await tools.UpdateEngineAsync(Last(await RunAsync(["--version"], ct)), ct)
-                : Last(await RunAsync(["-U"], ct));
+            var result = await tools.UpdateEngineAsync(Last(await RunAsync(["--version"], ct)), ct);
             settings.LastUpdate = DateTime.Now;
             settings.EngineVersion = "";
             settings.Save();
@@ -96,7 +94,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
 
     public static string? PlaylistUrl(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        if (!Ipc.IsMediaUrl(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
         var host = uri.IdnHost;
         if (!(host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) || host == "youtu.be")) return null;
         var list = System.Web.HttpUtility.ParseQueryString(uri.Query)["list"];
@@ -237,20 +235,18 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
             }
             finally { Directory.Delete(dir, true); }
         }
-        async Task<string> WithAria(string? info)
-        {
-            try { return await Attempt(useAria, info); }
-            catch (InvalidOperationException) when (useAria && !ct.IsCancellationRequested) { return await Attempt(false, info); }
-        }
         string path;
         try
         {
-            try { path = await WithAria(infoFile); }
-            catch (InvalidOperationException) when (infoFile != null && !ct.IsCancellationRequested)
+            try { path = await Attempt(useAria, infoFile); }
+            catch (InvalidOperationException ex) when (!ct.IsCancellationRequested &&
+                ((useAria && ex.Message.Contains("aria2", StringComparison.OrdinalIgnoreCase)) ||
+                 (infoFile != null && (ex.Message.Contains("403", StringComparison.Ordinal) ||
+                    ex.Message.Contains("410", StringComparison.Ordinal) || ex.Message.Contains("expired", StringComparison.OrdinalIgnoreCase)))))
             {
-                // The saved resolve may be stale. Start again from the link.
-                Diagnostics.Record("reuse-failed", 0, request.Url);
-                path = await WithAria(null);
+                // One fresh attempt only for an external downloader failure or an expired resolved URL.
+                Diagnostics.Record("download-retry", 0);
+                path = await Attempt(false, null);
             }
         }
         finally { if (infoFile != null) try { File.Delete(infoFile); } catch { } }

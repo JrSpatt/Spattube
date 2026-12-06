@@ -71,7 +71,12 @@ fun SpattubeTheme(mode: String = "system", content: @Composable () -> Unit) {
         controller.isAppearanceLightNavigationBars = !dark
     }
     MaterialTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
+        colorScheme = when {
+            mode == "contrast" && dark -> DarkColors.copy(background = Color.Black, surface = Color.Black, onBackground = Color.White, onSurface = Color.White, outlineVariant = Color.White)
+            mode == "contrast" -> LightColors.copy(background = Color.White, surface = Color.White, onBackground = Color.Black, onSurface = Color.Black, outlineVariant = Color.Black)
+            dark -> DarkColors
+            else -> LightColors
+        },
         typography = SpattubeTypography,
         shapes = SpattubeShapes,
         content = content

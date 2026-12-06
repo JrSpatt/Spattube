@@ -612,10 +612,10 @@
     <string name="stage_eta_left">%1$s kaldı</string>
     <string name="sp2_tab_download">İndir</string>
     <string name="sp2_tab_queue">Kuyruk</string>
-    <string name="sp2_tab_library">İndirilenler</string>
+    <string name="sp2_tab_library">Kitaplık</string>
     <string name="sp2_settings">Ayarlar</string>
-    <string name="sp2_home_hint">Bağlantıyı yapıştır ve İndir’e bas.</string>
-    <string name="sp2_link_placeholder">Video veya liste bağlantısı</string>
+    <string name="sp2_home_hint">Video adını yaz veya bir bağlantı yapıştır.</string>
+    <string name="sp2_link_placeholder">YouTube’da ara veya bağlantı yapıştır</string>
     <string name="sp2_paste">Yapıştır</string>
     <string name="sp2_download">İndir</string>
     <string name="sp2_clipboard_found">Panoda bir bağlantı var</string>
@@ -667,7 +667,7 @@
     <string name="sp2_set_aria_hint">Dosya başına birden çok bağlantı.</string>
     <string name="sp2_set_video_format">Varsayılan video biçimi</string>
     <string name="sp2_set_audio_format">Varsayılan ses biçimi</string>
-    <string name="sp2_set_thumb">Kapak resmini göm</string>
+    <string name="sp2_set_thumb">Ses dosyasına kapak ekle</string>
     <string name="sp2_set_chapters">Bölümleri ekle</string>
     <string name="sp2_set_subs">Altyazıyı göm</string>
     <string name="sp2_set_sponsor">Sponsor bölümlerini atla</string>
@@ -685,4 +685,11 @@
     <string name="sp2_about_version">Sürüm %1$s</string>
     <string name="sp2_about_credit">YTDLnis tabanlıdır</string>
     <string name="sp2_about_license">Lisans</string>
+    <string name="sp_action_failed">İşlem tamamlanamadı</string>
+    <string name="sp_search_empty">YouTube sonucu bulunamadı</string>
+    <string name="sp_current">Zaten güncel</string>
+    <string name="sp_contrast">Yüksek kontrast</string>
+    <string name="sp_more">İndirme tercihleri</string>
+    <string name="reset_preferences_sp">Spattube tercihlerini sıfırla</string>
+    <string name="sp_reset_hint">Geçmiş, indirilen dosyalar ve kayıtlı çerezler korunur.</string>
 </resources>

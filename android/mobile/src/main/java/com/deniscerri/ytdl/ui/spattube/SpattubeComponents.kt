@@ -92,13 +92,13 @@ fun FloatingTabBar(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.height(64.dp),
+        modifier = modifier.height(56.dp),
         shape = RoundedCornerShape(32.dp),
         color = colors.surface,
-        shadowElevation = 14.dp,
+        shadowElevation = 4.dp,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp)) {
             val itemWidth = maxWidth / icons.size
             val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
             Box(

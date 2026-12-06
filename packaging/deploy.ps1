@@ -48,6 +48,28 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Remote main does not contain this package baseline.' }
 
     $remoteChanged = @(Invoke-Git -c core.quotePath=false diff --name-only --no-renames $manifest.base $tip)
+    # Only retire old Android source paths explicitly listed by the reviewed package.
+    # The blob ID pins the original contents, including across later remote commits.
+    $tree = @{}
+    foreach ($line in @(Invoke-Git -c core.quotePath=false ls-tree -r $tip)) {
+        if ($line -cmatch '^100644 blob ([0-9a-f]{40})\t(.+)$') { $tree[$Matches[2]] = $Matches[1] }
+    }
+    $removeList = [Collections.Generic.List[string]]::new()
+    foreach ($entry in @($manifest.removed.PSObject.Properties)) {
+        $relative = $entry.Name
+        if ($relative -cnotmatch '\Aandroid/mobile/src/main/(?:java|res)/[-A-Za-z0-9._/]+\z' -or
+            $relative -match '(^|/)\.{1,2}(/|$)|//' -or $entry.Value -notmatch '\A[0-9a-f]{40}\z' -or
+            $manifest.files.PSObject.Properties[$relative]) { throw "Invalid retired path: $relative" }
+        if (!$tree.ContainsKey($relative) -and !(Test-Path -LiteralPath (Join-Path $stage $relative))) { continue }
+        if ($relative -in $remoteChanged -or $tree[$relative] -ne $entry.Value) {
+            throw "Remote changes overlap a retired path: $relative"
+        }
+        $removeList.Add($relative)
+    }
+    for ($i = 0; $i -lt $removeList.Count; $i += 40) {
+        $chunk = $removeList.GetRange($i, [Math]::Min(40, $removeList.Count - $i)).ToArray()
+        Invoke-Git rm --quiet -- @chunk
+    }
     $ignored = @()
     $staged = [Collections.Generic.List[string]]::new()
     foreach ($entry in $files) {

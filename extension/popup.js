@@ -22,11 +22,14 @@ async function start() {
 
   const found = new Set();
   function show(items) {
-    for (const {url, type} of items) {
+    for (const item of items) {
+      const pageOnly = item.pageOnly || (item.url && /^https?:/.test(item.url) && new URL(item.url).searchParams.has("range"));
+      const url = pageOnly ? tab.url : item.url;
+      const type = item.type;
       if (!/^https?:/.test(url) || found.has(url)) continue;
       found.add(url);
       const button = document.createElement("button");
-      button.textContent = type.toUpperCase() + " · " + new URL(url).hostname;
+      button.textContent = pageOnly ? "Parçalı medya · sayfadan indir" : type.toUpperCase() + " · " + new URL(url).hostname;
       button.onclick = () => send(button, url);
       list.append(button);
     }

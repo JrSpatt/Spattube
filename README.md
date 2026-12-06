@@ -24,7 +24,7 @@ Spattube downloads videos and audio with yt-dlp on Windows and Android. Video ca
 ### Windows app
 
 1. Extract the Windows x64 ZIP to a folder you will keep, then open `Spattube.exe`. `Spattube.NativeHost.exe` and the `extension` folder must stay next to it.
-2. On the first start the app downloads yt-dlp, FFmpeg, ffprobe and Deno. If aria2c is available, the multi-connection option is enabled too. These tools live in `%LOCALAPPDATA%\Spattube\tools`. yt-dlp is installed as its unpacked build in `tools\ytdlp\<version>`, because that build starts in about a third of the time of the single-file `yt-dlp.exe`. If that install fails, Spattube falls back to the single-file build.
+2. On the first start the app downloads yt-dlp, FFmpeg, ffprobe and Deno. If aria2c is available, the multi-connection option is enabled too. These tools live in `%LOCALAPPDATA%\Spattube\tools`. yt-dlp is installed as its unpacked build in `tools\ytdlp\<version>`, because that build starts in about a third of the time of the single-file `yt-dlp.exe`. If verification fails, setup stops and reports the error.
 3. Paste a link and press **İndirme seçenekleri** (Download options). The panel opens inside the window. Choose Video or Audio, the quality and the format, then download.
 4. The default folder is `%USERPROFILE%\Downloads\Spattube`. You can change it in Settings with the folder picker.
 5. Closing the window can minimize the app or exit it, depending on a setting. To quit completely, use **Çıkış** (Exit) in the tray menu.
@@ -32,6 +32,8 @@ Spattube downloads videos and audio with yt-dlp on Windows and Android. Video ca
 While the real list of qualities is still loading, the panel already shows the video thumbnail, the title and the channel (for YouTube links). If you have downloaded before, the button reads **Son seçimle indir** (Download with last choice). It starts the download with your last format and uses your last height as the upper limit.
 
 ### Playlists
+
+The group header shows the total completed. Each active video has its own row with its position in the selected batch, quality, speed and ETA when reported. Original list positions appear in filenames inside the playlist folder.
 
 - Paste a playlist link. A link such as `watch?v=…&list=…` shows an **Oynatma listesini aç** (Open playlist) button.
 - All videos are selected at first. You can clear the selection, select all, or type a range such as `1-5, 8, 12`.
@@ -68,6 +70,8 @@ Open **Settings → Tanılama (aşama süreleri)** to see what each step cost, f
 
 ### Browser extension
 
+When a stream is detected through partial responses, choose the page download option. Spattube sends the page URL so individual byte ranges are not saved as complete videos.
+
 1. In the Windows app open **Settings → Tarayıcı uzantısı**, pick the browser and press **Uzantıyı kur** (Install the extension).
 2. In Chrome, Edge or Brave, copy the extensions address from the guide, open it in a new tab, turn on **Developer mode**, press **Load unpacked** and paste the extension folder path from the guide. In Firefox, pick the Mozilla-signed XPI file on the **Add-ons** page.
 3. On a YouTube video you will see a small **Spattube ile indir** button on the video. The **×** hides it for that video. In the Windows settings you can move it to another corner, or **turn it off completely**.
@@ -77,26 +81,26 @@ After the Windows app updates, the installed extension is refreshed in the same 
 
 ### Android app
 
-Android 10 or newer on ARM devices. Send a link with **Share → Spattube**. Quick mode is on for new installs. Turn it off in the download settings if you want the quality, format, audio and subtitle options on every share. Your existing choices are kept. Audio and video are saved to **Downloads/Spattube**. On Android 13 and newer, allow notifications to see download progress.
+Android 10 or newer on ARM devices. Open **Download** to paste a link or enter a YouTube search. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
 
-Version 2 brings a new interface written with Jetpack Compose. Three screens sit in one pager: **İndir** (Download), **Kuyruk** (Queue) and **İndirilenler** (Downloads). A floating tab bar sits slightly above the bottom edge. Swipe anywhere to change tabs, or tap a tab and the content slides there, with no press animation. Download has a link field, a paste button and a suggestion when a link is in the clipboard. Queue filters running, waiting, failed and cancelled downloads, and each card has pause, resume, cancel, retry and remove. Downloads has search, open, share and delete. Settings (the gear icon) slide in over the screens: quick download from Share, parallel downloads and parts, aria2c, default video and audio formats, thumbnail, chapters, subtitles and SponsorBlock, theme (system, light, dark), language, yt-dlp updates and an About section. When you press Download, a window asks for video or audio, quality and format, and remembers your last choice. Links shared from other apps open the same window when quick download is off.
+**Queue** shows active, waiting, failed and cancelled downloads. **Library** opens, shares or removes downloaded files. The compact bottom bar follows the horizontal swipe. The gear opens settings. Additional download preferences and developer controls are collapsed. System, light, dark and high contrast themes are available. Audio and video share the Downloads/Spattube folder. Resetting Spattube preferences does not erase media or history.
 
-The queue card shows the real stage: resolving the link, downloading, merging, processing, saving. Speed and remaining time appear only when the engine reports real values.
-
-Direct media files are downloaded over HTTP. Responses that support strong Range checks allow verified parts and resuming. HLS, DASH, conversions and links that need site resolution use the yt-dlp and FFmpeg path. The Android app is based on YTDLnis v1.9.1.1. See [UPSTREAM.md](android/mobile/UPSTREAM.md) and the [GPLv3](android/mobile/LICENSE) file for credit and license.
+Normal sharing opens the format picker when Quick download is off. The separate immediate-download share action, when enabled, intentionally skips it. Home screen shortcuts and notifications open Spattube. The old YTDLnis screens have been removed from the active Android module. The existing application ID, Room schema and upstream license notices are preserved.
 
 ### Building and releasing
+
+Extract the full ZIP into an empty folder and run **deploy.cmd** with no arguments. It checks the manifest and remote conflicts first. Only your confirmation sends the patch and tag to GitHub. GitHub Actions handles all builds. A conflict stops deployment. Keep the existing baseline.
 
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v1.2" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v1.2"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v1.2` becomes `1.2`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.2` becomes `1.2`). Choose a tag that is not used yet.
 
-The ZIP also contains `deploy-v1.2.cmd`. It runs the dry run, asks you to confirm and then sends the release.
+The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
 Android uses the ID `com.spatt.spattube`. APK signing needs the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. When the old and the new APK are signed with the same key, Android updates the existing install.
 
@@ -147,7 +151,7 @@ Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçt
 ### Windows uygulaması
 
 1. Windows x64 ZIP paketini kalıcı bir klasöre çıkar ve `Spattube.exe` dosyasını aç. `Spattube.NativeHost.exe` ve `extension` klasörü uygulamanın yanında kalmalı.
-2. İlk açılışta yt-dlp, FFmpeg, ffprobe ve Deno indirilir. aria2c kullanılabiliyorsa çoklu bağlantı seçeneği de etkinleşir. Araçlar `%LOCALAPPDATA%\Spattube\tools` altında tutulur. yt-dlp, tek dosyalı `yt-dlp.exe` yerine paketlenmemiş sürümüyle `tools\ytdlp\<sürüm>` klasörüne kurulur, çünkü bu sürüm yaklaşık üçte biri sürede başlar. Kurulum olmazsa Spattube tek dosyalı sürüme döner.
+2. İlk açılışta yt-dlp, FFmpeg, ffprobe ve Deno indirilir. aria2c kullanılabiliyorsa çoklu bağlantı seçeneği de etkinleşir. Araçlar `%LOCALAPPDATA%\Spattube\tools` altında tutulur. yt-dlp, tek dosyalı `yt-dlp.exe` yerine paketlenmemiş sürümüyle `tools\ytdlp\<sürüm>` klasörüne kurulur, çünkü bu sürüm yaklaşık üçte biri sürede başlar. Doğrulama başarısızsa kurulum durur ve hata gösterilir.
 3. Bağlantıyı yapıştırıp **İndirme seçenekleri** düğmesine bas. Panel pencerenin içinde açılır. Video veya Ses, kalite ve biçimi seçip indir.
 4. Varsayılan klasör `%USERPROFILE%\Downloads\Spattube`. Ayarlar’daki klasör seçiciyle değiştirebilirsin.
 5. Kapat düğmesi bir ayara göre uygulamayı küçültür ya da kapatır. Tamamen çıkmak için tepsi menüsünden **Çıkış**’ı seç.
@@ -155,6 +159,8 @@ Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçt
 Gerçek kalite listesi yüklenirken panel YouTube bağlantılarında küçük resmi, başlığı ve kanal adını hemen gösterir. Daha önce indirme yaptıysan düğme **Son seçimle indir** olur. Bu düğme son biçimini kullanır ve son yüksekliği üst sınır sayar.
 
 ### Oynatma listeleri
+
+Grup başlığı tamamlanan sayıyı gösterir. Paralel inen her videonun seçimdeki sırası, kalite, hız ve bildirildiğinde kalan süresi ayrı satırdadır. Liste klasöründeki dosya adlarında özgün liste sırası korunur.
 
 - Bir oynatma listesi bağlantısı yapıştır. `watch?v=…&list=…` gibi bir bağlantıda **Oynatma listesini aç** düğmesi çıkar.
 - Başta tüm videolar seçilidir. Seçimi temizleyebilir, tümünü seçebilir veya `1-5, 8, 12` gibi bir aralık yazabilirsin.
@@ -191,6 +197,8 @@ Bir indirme üç parçadan oluşur: yt-dlp’yi başlatmak, videoyu YouTube’da
 
 ### Tarayıcı uzantısı
 
+Kısmi medya yanıtı algılandığında sayfadan indir seçeneğini kullan. Eklenti sayfanın bağlantısını gönderir. Bayt aralıkları tam video gibi kaydedilmez.
+
 1. Windows uygulamasında **Ayarlar → Tarayıcı uzantısı** bölümünden tarayıcıyı seç ve **Uzantıyı kur** düğmesine bas.
 2. Chrome, Edge veya Brave’de rehberdeki uzantılar adresini kopyalayıp yeni sekmede aç, **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** düğmesine bas ve rehberdeki uzantı klasörünün yolunu yapıştır. Firefox’ta **Eklentiler** sayfasından Mozilla imzalı XPI dosyasını seç.
 3. Bir YouTube videosunda videonun üzerinde küçük bir **Spattube ile indir** düğmesi görürsün. **×** onu o video için gizler. Windows ayarlarından başka bir köşeye taşıyabilir veya **tamamen kapatabilirsin**.
@@ -200,26 +208,26 @@ Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Ta
 
 ### Android uygulaması
 
-ARM cihazlarda Android 10 ve üzeri. Bağlantıyı **Paylaş → Spattube** ile gönder. Yeni kurulumlarda hızlı mod açıktır. Her paylaşımda kalite, biçim, ses ve altyazı seçeneklerini görmek istersen indirme ayarlarından kapat. Var olan tercihin korunur. Ses ve video **İndirilenler/Spattube** klasörüne kaydedilir. Android 13 ve üzerinde indirme ilerlemesini görmek için bildirim iznini aç.
+ARM cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir bağlantı yapıştır veya YouTube’da aramak için video adını yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
 
-Sürüm 2, Jetpack Compose ile yazılmış yeni bir arayüz getiriyor. Üç ekran tek bir sayfalayıcıda duruyor: **İndir**, **Kuyruk** ve **İndirilenler**. Yüzen sekme çubuğu alt kenarın biraz üstünde durur. Sekme değiştirmek için ekranın herhangi bir yerinde kaydır ya da bir sekmeye dokun, içerik dokunma animasyonu olmadan oraya kayar. İndir ekranında bağlantı alanı, yapıştır düğmesi ve panoda bağlantı varsa bir öneri bulunur. Kuyruk, çalışan, bekleyen, hatalı ve iptal edilen indirmeleri süzer. Her kartta duraklat, sürdür, iptal et, yeniden dene ve kaldır eylemleri vardır. İndirilenler’de arama, açma, paylaşma ve silme var. Ayarlar (dişli simgesi) ekranların üstüne kayarak açılır: paylaşımdan hızlı indirme, eşzamanlı indirme ve parça sayısı, aria2c, varsayılan video ve ses biçimleri, kapak resmi, bölümler, altyazı ve SponsorBlock, tema (sistem, açık, koyu), dil, yt-dlp güncellemesi ve Hakkında bölümü. İndir’e basınca bir pencere video mu ses mi, kalite ve biçimi sorar ve son seçimini hatırlar. Hızlı indirme kapalıyken diğer uygulamalardan paylaşılan bağlantılar da aynı pencereyi açar.
+**Kuyruk** çalışan, bekleyen, hatalı ve iptal edilen indirmeleri gösterir. **Kitaplık** ile dosyaları açabilir, paylaşabilir ve silebilirsin. Alt çubuk yatay kaydırmayı izler. Dişli simgesi ayarları açar. Ek indirme tercihleri ve geliştirici seçenekleri başlangıçta kapalı bölümlerdedir. Tema seçenekleri Sistem, Açık, Koyu ve Yüksek kontrasttır. Ses ve video aynı İndirilenler/Spattube klasörüne kaydedilir. Tercihleri sıfırlamak geçmişi veya dosyaları silmez.
 
-Kuyruk kartı gerçek aşamayı gösterir: bağlantı çözümleniyor, indiriliyor, birleştiriliyor, işleniyor, kaydediliyor. Hız ve kalan süre yalnız motor gerçek değer bildirdiğinde görünür.
-
-Desteklenen doğrudan dosyalar HTTP ile indirilir. Güçlü bir Range doğrulaması veren yanıtlar doğrulanmış parçalara ve devam etmeye izin verir. HLS, DASH, dönüşüm veya site çözümlemesi gereken bağlantılar yt-dlp ve FFmpeg yolunu kullanır. Android uygulaması YTDLnis v1.9.1.1 tabanlıdır. Atıf ve lisans için [UPSTREAM.md](android/mobile/UPSTREAM.md) ve [GPLv3](android/mobile/LICENSE) dosyalarına bak.
+Hızlı indirme kapalıyken normal paylaşım biçim penceresini açar. Ayrıca etkinleştirilen hemen indir eylemi bu pencereyi atlar. Ana ekran kısayolları ve bildirimler Spattube’u açar. Etkin Android modülünden eski YTDLnis ekranları kaldırılmıştır. Uygulama kimliği, Room şeması, kaynak atıfları ve lisans dosyaları korunmuştur.
 
 ### Derleme ve yayın
+
+ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını parametresiz çalıştır. Önce manifest ve uzak depo çakışmaları denetlenir. Yalnızca onayınla değişiklik ve etiket GitHub’a gönderilir. Derlemeleri GitHub Actions yapar. Çakışma olursa işlem durur. Taban commit’ini değiştirme.
 
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v1.2" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v1.2"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v1.2` → `1.2`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.2` → `1.2`). Daha önce kullanılmamış bir etiket seç.
 
-ZIP içinde `deploy-v1.2.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
+ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 
 Android `com.spatt.spattube` kimliğiyle dağıtılır. APK imzası için `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` ve `KEY_PASSWORD` gerekir. Eski ve yeni APK aynı anahtarla imzalandığında Android mevcut kurulumun üzerine günceller.
 

@@ -18,8 +18,8 @@ public class ToolManager
     private string PointerFile => Path.Combine(EngineRoot, "current.txt");
 
     /// <summary>The unpacked yt-dlp build starts in about a third of the time of the single-file build.
-    /// The single-file build is only a fallback.</summary>
-    public string YtDlp => CurrentEngineDir() is { } dir ? Path.Combine(dir, "yt-dlp.exe") : Path.Combine(ToolsDir, "yt-dlp.exe");
+    /// Only a verified unpacked installation is selected.</summary>
+    public string YtDlp => CurrentEngineDir() is { } dir ? Path.Combine(dir, "yt-dlp.exe") : throw new InvalidOperationException("Doğrulanmış indirme motoru hazır değil.");
     public bool EngineIsUnpacked => CurrentEngineDir() != null;
 
     private static bool SafeName(string name) =>
@@ -51,15 +51,7 @@ public class ToolManager
             if (!EngineIsUnpacked)
             {
                 Status?.Invoke("yt-dlp indiriliyor…");
-                try { await InstallEngineAsync(null, ct); }
-                catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or InvalidOperationException
-                    or TimeoutException or UnauthorizedAccessException || e is OperationCanceledException && !ct.IsCancellationRequested)
-                {
-                    // Fall back to the single-file build. It starts slower but updates itself.
-                    var legacy = Path.Combine(ToolsDir, "yt-dlp.exe");
-                    if (!File.Exists(legacy))
-                        await DownloadAsync("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe", legacy, ct);
-                }
+                await InstallEngineAsync(null, ct);
             }
             CleanOldEngines();
             if (!File.Exists(Path.Combine(ToolsDir, "ffmpeg.exe")) || !File.Exists(Path.Combine(ToolsDir, "ffprobe.exe")))

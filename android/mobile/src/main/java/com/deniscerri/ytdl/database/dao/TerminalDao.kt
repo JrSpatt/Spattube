@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TerminalDao {
 
-    @Query("SELECT id,command FROM terminalDownloads ORDER BY id")
+    @Query("SELECT id,command,'' AS log FROM terminalDownloads ORDER BY id")
     fun getActiveTerminalDownloads() : List<TerminalItem>
 
-    @Query("SELECT id,command FROM terminalDownloads ORDER BY id")
+    @Query("SELECT id,command,'' AS log FROM terminalDownloads ORDER BY id")
     fun getActiveTerminalDownloadsFlow() : Flow<List<TerminalItem>>
 
     @Query("SELECT * from terminalDownloads where id=:id")

@@ -47,20 +47,18 @@
             android:shell="true"
             tools:targetApi="29" />
 
-        <activity
-            android:name=".MainActivity"
-            android:configChanges="locale"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustPan">
+        <activity android:name=".ui.spattube.SpattubeActivity" android:exported="true"
+            android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-
         </activity>
-        <activity
-            android:name=".ui.spattube.SpattubeActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize" />
+        <!-- Preserve explicit intents created before the launcher migration. -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".ui.spattube.SpattubeActivity"
+            android:exported="true" />
+
         <activity
             android:name=".receiver.ShareActivity"
             android:configChanges="smallestScreenSize|layoutDirection|locale|orientation|screenSize"
@@ -324,37 +322,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".receiver.TransparentActivity"
-            android:configChanges="smallestScreenSize|layoutDirection|locale|orientation|screenSize"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:launchMode="singleInstance"
-            android:theme="@style/Theme.BottomSheet">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ui.welcome.WelcomeActivity"
-            android:configChanges="smallestScreenSize|layoutDirection|orientation|screenSize"
-            android:exported="false" />
-        <activity
-            android:name=".ui.more.settings.SettingsActivity"
-            android:configChanges="smallestScreenSize|layoutDirection|orientation|screenSize"
-            android:exported="true"
-            android:parentActivityName=".MainActivity">
-            <intent-filter>
-                <action android:name="ytdlnis.settings.SettingsActivity" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-        
-
-        
-
         <activity-alias
             android:name=".quickDownloadShareAlias"
             android:targetActivity=".receiver.ShareActivity"
@@ -373,147 +340,7 @@
                 android:name="quick_run_background"
                 android:value="true" />
         </activity-alias>
-
-        <activity-alias
-            android:name=".Default"
-            android:enabled="true"
-            android:icon="@mipmap/spattube_launcher"
-            android:roundIcon="@mipmap/spattube_launcher"
-            android:configChanges="locale"
-            android:launchMode="singleTask"
-            android:targetActivity=".MainActivity"
-            android:windowSoftInputMode="adjustPan"
-            android:exported="true">
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/txt" />
-            </intent-filter>
-        </activity-alias>
-
-
-        <activity-alias
-            android:name=".DarkIcon"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/spattube_launcher"
-            android:roundIcon="@mipmap/spattube_launcher"
-            android:configChanges="locale"
-            android:launchMode="singleTask"
-            android:targetActivity=".MainActivity"
-            android:windowSoftInputMode="adjustPan">
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/txt" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".LightIcon"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/spattube_launcher"
-            android:roundIcon="@mipmap/spattube_launcher"
-            android:configChanges="locale"
-            android:launchMode="singleTask"
-            android:targetActivity=".MainActivity"
-            android:windowSoftInputMode="adjustPan">
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/txt" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".BlueIcon"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/spattube_launcher"
-            android:roundIcon="@mipmap/spattube_launcher"
-            android:configChanges="locale"
-            android:launchMode="singleTask"
-            android:targetActivity=".MainActivity"
-            android:windowSoftInputMode="adjustPan">
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/txt" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".GreenIcon"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/spattube_launcher"
-            android:roundIcon="@mipmap/spattube_launcher"
-            android:configChanges="locale"
-            android:launchMode="singleTask"
-            android:targetActivity=".MainActivity"
-            android:windowSoftInputMode="adjustPan">
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/txt" />
-            </intent-filter>
-        </activity-alias>
-
-
-        <activity
-            android:name=".ui.more.cookies.WebViewActivity"
-            android:configChanges="locale"
-            android:exported="true"
-            android:launchMode="standard"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="ytdlnis.WebViewActivity" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity android:name=".ui.more.cookies.WebViewActivityIncognito" android:process=":incognito_process" />
-
-        <activity
-            android:name=".ui.more.settings.advanced.generateyoutubepotokens.webview.PoTokenWebViewLoginActivity"
-            android:configChanges="locale"
-            android:exported="true"
-            android:launchMode="standard"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="ytdlnis.PoTokenWebViewLoginActivity" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <receiver android:name=".receiver.CancelDownloadNotificationReceiver" />
+<receiver android:name=".receiver.CancelDownloadNotificationReceiver" />
         <receiver android:name=".receiver.CancelWorkReceiver" />
         <receiver android:name=".receiver.PauseDownloadNotificationReceiver" />
         <receiver android:name=".receiver.CancelScheduleAlarmReceiver" />

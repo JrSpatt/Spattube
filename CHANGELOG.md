@@ -1,5 +1,29 @@
 # Spattube değişiklikleri
 
+## v2.2
+
+### Android
+
+- Etkin Android modülündeki eski YTDLnis ekranları, adaptörleri, gezinme grafikleri, tercih ekranları ve bunlara özel görsel kaynaklar kaldırıldı. Başlatıcı, paylaşım, kısayollar ve kuyruk bildirimleri Spattube ekranlarını açacak şekilde bağlandı. Eski başlatıcı adı için uyumluluk takma adı bırakıldı.
+- Üç sekmeli alt çubuk küçültüldü. Sekme göstergesi ve yatay kaydırma aynı sayfa durumunu izliyor. Ana ekrandan YouTube’da metinle arama, sonuçtan kalite seçimi ve bağlantıdan doğrudan seçenek kartına geçiş eklendi.
+- Eski XML renk temaları ve tercih bileşenlerine ait stiller temizlendi. Yeni ekranlarda doğrudan kullanılan 118 metin anahtarına genel Türkçe kaynak sağlandı.
+- Temel tercihler, ek ayarlar ve geliştirici seçenekleri Compose arayüzüne taşındı. Dil, yüksek kontrast, paylaşım kısayolu, kuyruk sayıları, küçük resimler, ses dili ve kalite tercihleri bağlandı. Tercihleri sıfırlamak için onay gerekir. İşlem indirilmiş dosyalara veya geçmişe dokunmaz.
+- Video kalitesi için üst çözünürlük sınırı ve seçili kapsayıcı motora iletilir. Açıkça seçilen ses bit hızı gerekirse son işlemde uygulanır. Kalite veya işlem gerektiren seçimlerin doğrudan indirme yolunda atlanması önlendi.
+- Paylaşım ve arama hatalarına geri bildirim, kuyruktaki başlıksız bağlantıya alan adı ve motor güncellemesine sonuç bildirimi eklendi. Geçmiş dosyalarını açma ve paylaşma işlevi eski ekran kodundan ayrıldı.
+- Kullanıcıya terminal girişi sunulmaz. Mevcut kurulumların Room şeması ve motorla ortak tercih anahtarları korunur. Önceki derlemede raporlanan iki Room sorgusu, günlük içeriğini okumadan sonuç modelinin beklediği log sütununu döndürecek şekilde düzeltildi.
+
+### Windows ve tarayıcı uzantısı
+
+- Mevcut toplu liste seçimi, liste adlı hedef klasör ve numaralı dosya adları korundu. Durum alanı her etkin videoyu ayrı satırda gösterir. Listede sıra, toplam öğe, başlık, kalite ve motorun bildirdiği hız ile kalan süre okunabilir. Başarısız öğelerin sayısı ayrıca gösterilir.
+- Süresi dolmuş medya bağlantısı veya harici indirici hatasında sınırlı yeniden deneme eklendi. Motor doğrulaması başarısız olursa bağımsız, doğrulanmamış bir çalıştırılabilir dosyaya geçiş kaldırıldı.
+- Tarayıcı uzantısı kısmi HTTP 206 yanıtını veya aralık belirten bağlantıyı tek başına tam video olarak göndermez. Kullanıcı bu adayı seçince sekme adresi masaüstü uygulamasına gider. Tam medya yanıtları doğrudan gönderilebilir. Mevcut tarayıcıya özel uzantı kurulum rehberi korundu.
+
+### Teslim
+
+- Türkçe ve İngilizce README güncellendi. Kaynak dosya dökümü ve teslim sonrası doğrulama listesi eklendi.
+- ZIP içindeki deploy.cmd, parametresiz çalıştırıldığında önce kuru deneme yapar ve yayın için onay ister. Kaldırılacak eski Android dosyaları tabandaki Git içerik kimlikleriyle doğrulanır. Uzakta değişmiş bir dosyayla çakışma varsa işlem durur.
+- Yalnızca kaynak teslimidir. Derleme, imza, cihaz testleri ve yayın bu teslim sırasında çalıştırılmadı.
+
 ## v2.1.1
 
 - Android indirme seçeneklerinde eksik Compose `Modifier` içe aktarımı eklendi. Kalite ve biçim satırlarında bildirilen iki Kotlin hatası giderildi.

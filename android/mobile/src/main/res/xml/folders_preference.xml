@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
-    <Preference android:title="@string/directories" android:summary="Download/Spattube" app:selectable="false" />
-    <Preference app:icon="@drawable/baseline_reset_tv_24" app:key="reset_preferences" android:summary="@string/reset_preferences_in_screen" app:title="@string/reset" />
-</PreferenceScreen>

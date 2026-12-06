@@ -89,7 +89,7 @@ fun SpattubeApp(
                     downloads = downloads,
                     cookies = cookies,
                     runningCount = runningCount + waitingCount,
-                    incoming = activity.incomingLink,
+                    incoming = activity.incomingLink.takeIf { pager.settledPage == 0 },
                     incomingAudio = activity.incomingAudio,
                     onIncomingHandled = { activity.incomingLink = null },
                     onOpenSettings = { showSettings = true },
@@ -112,7 +112,7 @@ fun SpattubeApp(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 28.dp, end = 28.dp, bottom = 14.dp)
+                .padding(start = 28.dp, end = 28.dp, bottom = 6.dp)
         )
         AnimatedVisibility(
             visible = showSettings,

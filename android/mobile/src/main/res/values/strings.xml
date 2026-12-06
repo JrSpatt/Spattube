@@ -702,10 +702,10 @@
     <string name="stage_eta_left">%1$s left</string>
     <string name="sp2_tab_download">Download</string>
     <string name="sp2_tab_queue">Queue</string>
-    <string name="sp2_tab_library">Downloads</string>
+    <string name="sp2_tab_library">Library</string>
     <string name="sp2_settings">Settings</string>
-    <string name="sp2_home_hint">Paste a link and press Download.</string>
-    <string name="sp2_link_placeholder">Video or playlist link</string>
+    <string name="sp2_home_hint">Enter a video title or paste a link.</string>
+    <string name="sp2_link_placeholder">Search YouTube or paste a link</string>
     <string name="sp2_paste">Paste</string>
     <string name="sp2_download">Download</string>
     <string name="sp2_clipboard_found">Link in the clipboard</string>
@@ -757,7 +757,7 @@
     <string name="sp2_set_aria_hint">Several connections per file.</string>
     <string name="sp2_set_video_format">Default video format</string>
     <string name="sp2_set_audio_format">Default audio format</string>
-    <string name="sp2_set_thumb">Embed thumbnail</string>
+    <string name="sp2_set_thumb">Embed audio cover art</string>
     <string name="sp2_set_chapters">Add chapters</string>
     <string name="sp2_set_subs">Embed subtitles</string>
     <string name="sp2_set_sponsor">Skip sponsor segments</string>
@@ -775,4 +775,11 @@
     <string name="sp2_about_version">Version %1$s</string>
     <string name="sp2_about_credit">Based on YTDLnis</string>
     <string name="sp2_about_license">License</string>
+    <string name="sp_action_failed">Action failed</string>
+    <string name="sp_search_empty">No YouTube results</string>
+    <string name="sp_current">Already up to date</string>
+    <string name="sp_contrast">High contrast</string>
+    <string name="sp_more">Download preferences</string>
+    <string name="reset_preferences_sp">Reset Spattube preferences</string>
+    <string name="sp_reset_hint">History, downloads and saved cookies are kept.</string>
 </resources>

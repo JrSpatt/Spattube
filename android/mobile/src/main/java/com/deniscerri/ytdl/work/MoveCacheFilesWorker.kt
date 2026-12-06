@@ -13,7 +13,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.deniscerri.ytdl.App
-import com.deniscerri.ytdl.MainActivity
+import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
@@ -38,7 +38,7 @@ class MoveCacheFilesWorker(
         val destination = File(FileUtil.getDefaultApplicationPath(), "CACHE_IMPORT")
         destination.mkdirs()
 
-        val intent = Intent(context, MainActivity::class.java)
+        val intent = Intent(context, SpattubeActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val notification = notificationUtil.createMoveCacheFilesNotification(pendingIntent, NotificationUtil.DOWNLOAD_MISC_CHANNEL_ID)
 

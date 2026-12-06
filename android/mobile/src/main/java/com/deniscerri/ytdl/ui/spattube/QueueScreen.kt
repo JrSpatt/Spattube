@@ -47,7 +47,6 @@ import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
-import com.deniscerri.ytdl.ui.adapter.ActiveDownloadAdapter
 import com.deniscerri.ytdl.util.WorkerEventBus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,6 +76,7 @@ fun QueueScreen(downloads: DownloadViewModel) {
     }
 
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    val showCounts = androidx.preference.PreferenceManager.getDefaultSharedPreferences(androidx.compose.ui.platform.LocalContext.current).getBoolean("show_count_downloads", true)
     val shownItems = when (filter) {
         0 -> running
         1 -> queued
@@ -93,10 +93,10 @@ fun QueueScreen(downloads: DownloadViewModel) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SpChip(stringResource(R.string.sp2_filter_running) + " " + running.size, filter == 0) { filter = 0 }
-            SpChip(stringResource(R.string.sp2_filter_waiting) + " " + queuedCount, filter == 1) { filter = 1 }
-            SpChip(stringResource(R.string.sp2_filter_failed) + " " + erroredCount, filter == 2) { filter = 2 }
-            SpChip(stringResource(R.string.sp2_filter_cancelled) + " " + cancelledCount, filter == 3) { filter = 3 }
+            SpChip(stringResource(R.string.sp2_filter_running) + (if (showCounts) " " + running.size else ""), filter == 0) { filter = 0 }
+            SpChip(stringResource(R.string.sp2_filter_waiting) + (if (showCounts) " " + queuedCount else ""), filter == 1) { filter = 1 }
+            SpChip(stringResource(R.string.sp2_filter_failed) + (if (showCounts) " " + erroredCount else ""), filter == 2) { filter = 2 }
+            SpChip(stringResource(R.string.sp2_filter_cancelled) + (if (showCounts) " " + cancelledCount else ""), filter == 3) { filter = 3 }
         }
 
         if (shownItems.isEmpty()) {
@@ -127,7 +127,7 @@ private fun QueueCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val paused = item.status == DownloadRepository.Status.Paused.toString()
-    val title = item.title.ifEmpty { item.playlistTitle.ifEmpty { ActiveDownloadAdapter.sourceName(item.url) } }
+    val title = item.title.ifEmpty { item.playlistTitle.ifEmpty { android.net.Uri.parse(item.url).host?.removePrefix("www.") ?: item.url.take(40) } }
     val details = listOf(item.author, item.format.format_note).filter { it.isNotBlank() }.joinToString(" · ")
     val stageText = when {
         paused -> stringResource(R.string.sp2_paused)
@@ -138,7 +138,7 @@ private fun QueueCard(
 
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+            if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(androidx.compose.ui.platform.LocalContext.current).getStringSet("hide_thumbnails", emptySet()).orEmpty().contains("queue")) Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

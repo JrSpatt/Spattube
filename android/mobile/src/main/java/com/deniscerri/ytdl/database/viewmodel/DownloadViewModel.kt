@@ -37,7 +37,6 @@ import com.deniscerri.ytdl.database.models.VideoPreferences
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.repository.HistoryRepository
 import com.deniscerri.ytdl.database.repository.ResultRepository
-import com.deniscerri.ytdl.ui.downloadcard.MultipleItemFormatTuple
 import com.deniscerri.ytdl.util.LocaleUtil
 import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
 import com.deniscerri.ytdl.util.Extensions.toListString
@@ -395,6 +394,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         )
 
     }
+
+    suspend fun searchYouTube(query: String) = resultRepository.search(query, resetResults = false, addToResults = false)
 
     fun createEmptyResultItem(url: String) : ResultItem {
         return ResultItem(
@@ -945,31 +946,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         dao.updateProcessingtoSavedStatus()
     }
 
-
-    suspend fun updateAllProcessingFormats(selectedItems: List<Long>?, formatTuples : List<MultipleItemFormatTuple>) {
-        val items = if (selectedItems.isNullOrEmpty()) {
-            repository.getAllProcessingDownloads()
-        }else {
-            repository.getAllItemsByIDs(selectedItems)
-        }
-
-        items.forEach {
-            val ft = formatTuples.first { ft -> ft.url == it.url }.formatTuple
-            ft.format?.apply {
-                it.format = this
-            }
-
-            if (it.type == DownloadType.video) {
-                it.videoPreferences.audioFormatIDs.clear()
-                ft.audioFormats?.map { a -> a.format_id }?.let { list ->
-                    it.videoPreferences.audioFormatIDs.addAll(list)
-                }
-            }
-
-            repository.update(it)
-        }
-
-    }
 
     suspend fun updateProcessingCommandFormat(selectedItems: List<Long>?, format: Format){
         val items = if (selectedItems.isNullOrEmpty()) {

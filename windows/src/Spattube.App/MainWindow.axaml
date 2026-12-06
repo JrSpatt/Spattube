@@ -42,7 +42,7 @@
                   <Expander.Header>
                     <StackPanel Spacing="4" HorizontalAlignment="Stretch">
                       <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Text="{Binding StatusLine}" Opacity="0.75" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding StatusLine}" TextWrapping="Wrap"/>
                       <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6"/>
                     </StackPanel>
                   </Expander.Header>

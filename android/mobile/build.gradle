@@ -15,13 +15,13 @@ android {
         buildConfigField 'String', 'FLAVOR', '"github"'
         minSdk 29
         targetSdk 36
-        versionName providers.environmentVariable('SPATTUBE_VERSION').getOrElse('1.0')
-        versionCode providers.environmentVariable('SPATTUBE_CODE').getOrElse('10000').toInteger()
+        versionName providers.environmentVariable('SPATTUBE_VERSION').getOrElse('2.2')
+        versionCode providers.environmentVariable('SPATTUBE_CODE').getOrElse('20200').toInteger()
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ksp { arg('room.schemaLocation', "$projectDir/schemas") }
     }
-    buildFeatures { viewBinding true; buildConfig true; compose true }
+    buildFeatures { viewBinding false; buildConfig true; compose true }
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17

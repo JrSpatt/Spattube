@@ -1361,6 +1361,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
                 if (downloadItem.audioPreferences.bitrate.isNotBlank()) {
                     request.addOption("--audio-quality", downloadItem.audioPreferences.bitrate)
+                    val kbps = downloadItem.format.format_id.removeSuffix("kbps_ytdlnisgeneric").toIntOrNull()
+                    if (downloadItem.format.format_id.endsWith("kbps_ytdlnisgeneric") && kbps != null && kbps in listOf(64, 128, 192) && ext in listOf("mp3", "m4a", "opus")) {
+                        // ExtractAudio can stream-copy a matching source codec. Check the final audio as well.
+                        request.addOption("--use-postprocessor", "SpattubeAudioTarget:rate=$kbps;when=after_move")
+                    }
                 }
 
             }
@@ -1423,6 +1428,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         request.addOption("--recode-video", outputContainer.lowercase())
                     }else if (!downloadItem.videoPreferences.compatibilityMode){
                         request.addOption("--merge-output-format", outputContainer.lowercase())
+                        request.addOption("--remux-video", outputContainer.lowercase())
                     }
 
                     if (!listOf("webm", "avi", "flv", "gif").contains(outputContainer.lowercase())) {
@@ -1645,7 +1651,12 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     request.addOption("-S", formatSorting.joinToString(","))
                 }
 
-                request.addOption("-f", f.toString().replace("/$".toRegex(), ""))
+                val cap = downloadItem.format.format_id.removeSuffix("p_ytdlnisgeneric").toIntOrNull()
+                val chosen = if (downloadItem.format.format_id.endsWith("p_ytdlnisgeneric") && cap != null && cap in listOf(240, 360, 480, 720, 1080, 1440, 2160)) {
+                    // Enforce the selected upper bound even when only one muxed format is offered.
+                    "bv[height<=$cap]+ba/b[height<=$cap]/bv[height<=$cap]"
+                } else f.toString().trimEnd('/')
+                request.addOption("-f", chosen)
 
                 var copyStream = ""
 

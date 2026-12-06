@@ -47,7 +47,7 @@ function askHost(message) {
   return call;
 }
 
-function remember(tabId, url, contentType = "") {
+function remember(tabId, url, contentType = "", partial = false) {
   url = http(url);
   if (tabId < 0 || !url) return;
   const suffix = new URL(url).pathname.split(".").at(-1).toLowerCase();
@@ -56,19 +56,21 @@ function remember(tabId, url, contentType = "") {
     "video/mp4":"mp4", "video/webm":"webm", "application/vnd.apple.mpegurl":"m3u8",
     "application/x-mpegurl":"m3u8", "application/dash+xml":"mpd"
   })[mime];
-  if (!type || new URL(url).searchParams.has("range")) return;
+  if (!type) return;
+  const pageOnly = partial || new URL(url).searchParams.has("range");
+  const key = pageOnly ? "page-media" : url;
   const records = tabs.get(tabId) || new Map();
-  records.delete(url);
-  records.set(url, {url, type, at:Date.now()});
+  records.delete(key);
+  records.set(key, {url:pageOnly ? null : url, pageOnly, type, at:Date.now()});
   if (records.size > 12) records.delete(records.keys().next().value);
   if (tabs.size >= 120 && !tabs.has(tabId)) tabs.delete(tabs.keys().next().value);
   tabs.set(tabId, records);
 }
 
 function capture(request) {
-  if (request.statusCode !== 200) return;
+  if (![200, 206].includes(request.statusCode)) return;
   const mime = request.responseHeaders?.find(h => h.name.toLowerCase() === "content-type")?.value;
-  remember(request.tabId, request.url, mime);
+  remember(request.tabId, request.url, mime, request.statusCode === 206);
 }
 const watched = ["*://*.youtube.com/*", "*://*.googlevideo.com/*"];
 function updateCapture() {
@@ -107,7 +109,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   } else if (msg?.type === "media-list" && !sender.tab) {
     const records = tabs.get(msg.tabId);
     const cutoff = Date.now() - 60_000;
-    if (records) for (const record of records.values()) if (record.at < cutoff) records.delete(record.url);
+    if (records) for (const [key, record] of records) if (record.at < cutoff) records.delete(key);
     respond([...(records?.values() || [])].reverse());
   } else if (msg?.type === "settings") {
     if (cornerCache?.until > Date.now()) respond({corner:cornerCache.value, showButton:cornerCache.show});

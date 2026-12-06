@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spattube",
-  "version": "1.0",
+  "version": "2.2",
   "description": "Videoyu Spattube masaüstü uygulamasıyla indir.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4YefdDXeuSDh/vZuBA+97Gj9atPdbEvygETfx1h2gOgPeieiTFnq9ZBPADQE5vMToY+Gwuvj8I9KBdhI5kuSvAnbkzY4mOVJcCfciHpn4ykr+yKcYHvjUvn4f+x1Ud/dRTuKpFV2C+NgECn5OnG6MjEBRXMg+ltURUUquy+c9W2qaA2hHTAbdJpCh5AFQ8QVHC3lqxa2RQJXrKYLL2BdbG5rOSH7oAyxkIbUd5cz/ecTfpQ/RW49ggj6W+LPz/Q6Ki9GnQAVp9t/OXce/RwWVZQ6ALXCQxkuRpGcoO6IxuMsLhqto03eaVxt4hHLItc2PH09CPb99YwXBImABZkArQIDAQAB",
   "permissions": [

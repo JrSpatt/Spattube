@@ -42,7 +42,8 @@ fun DownloadOptionsDialog(
     val videoQualities = listOf(
         "best" to best, "2160p_ytdlnisgeneric" to "2160p", "1440p_ytdlnisgeneric" to "1440p",
         "1080p_ytdlnisgeneric" to "1080p", "720p_ytdlnisgeneric" to "720p",
-        "480p_ytdlnisgeneric" to "480p", "360p_ytdlnisgeneric" to "360p"
+        "480p_ytdlnisgeneric" to "480p", "360p_ytdlnisgeneric" to "360p",
+        "240p_ytdlnisgeneric" to "240p", "worst" to stringResource(R.string.worst_quality)
     )
     val audioQualities = listOf(
         "ba" to best, "192kbps_ytdlnisgeneric" to "192 kbps",
@@ -58,9 +59,9 @@ fun DownloadOptionsDialog(
         return if (configured in allowed) configured else allowed.first()
     }
 
-    var audio by remember { mutableStateOf(startAsAudio ?: preferences.getBoolean("sp2_last_audio", false)) }
-    var videoQuality by remember { mutableStateOf(remembered("sp2_last_video_quality", "best", videoQualities.map { it.first })) }
-    var audioQuality by remember { mutableStateOf(remembered("sp2_last_audio_quality", "ba", audioQualities.map { it.first })) }
+    var audio by remember { mutableStateOf(startAsAudio ?: (preferences.getBoolean("remember_download_type", false) && preferences.getBoolean("sp2_last_audio", false))) }
+    var videoQuality by remember { mutableStateOf(remembered("sp2_last_video_quality", preferences.getString("video_quality", "best").takeIf { q -> videoQualities.any { it.first == q } } ?: "best", videoQualities.map { it.first })) }
+    var audioQuality by remember { mutableStateOf(remembered("sp2_last_audio_quality", (preferences.getString("audio_bitrate", "") ?: "").uppercase().removeSuffix("K").let { "${it}kbps_ytdlnisgeneric" }.takeIf { q -> audioQualities.any { it.first == q } } ?: "ba", audioQualities.map { it.first })) }
     var videoContainer by remember { mutableStateOf(remembered("sp2_last_video_container", defaultContainer("video_format", VideoContainers), VideoContainers)) }
     var audioContainer by remember { mutableStateOf(remembered("sp2_last_audio_container", defaultContainer("audio_format", AudioContainers), AudioContainers)) }
 
@@ -98,10 +99,9 @@ fun DownloadOptionsDialog(
             TextButton(onClick = {
                 preferences.edit()
                     .putBoolean("sp2_last_audio", audio)
-                    .putString("sp2_last_video_quality", videoQuality)
-                    .putString("sp2_last_audio_quality", audioQuality)
-                    .putString("sp2_last_video_container", videoContainer)
-                    .putString("sp2_last_audio_container", audioContainer)
+                    .putString("last_used_download_type", if (audio) "audio" else "video")
+                    .putString(if (audio) "sp2_last_audio_quality" else "sp2_last_video_quality", selectedQuality)
+                    .putString(if (audio) "sp2_last_audio_container" else "sp2_last_video_container", selectedContainer)
                     .apply()
                 val label = qualities.firstOrNull { it.first == selectedQuality }?.second ?: selectedQuality
                 onConfirm(DownloadChoice(audio, selectedQuality, label, selectedContainer))

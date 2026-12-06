@@ -22,7 +22,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavDeepLinkBuilder
-import com.deniscerri.ytdl.MainActivity
+import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.receiver.CancelDownloadNotificationReceiver
@@ -35,6 +35,10 @@ import kotlin.random.Random
 
 
 class NotificationUtil(var context: Context) {
+    private fun screenIntent(destination: String): PendingIntent = PendingIntent.getActivity(
+        context, destination.hashCode(), Intent(context, SpattubeActivity::class.java).putExtra("destination", destination),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
     private val downloadNotificationBuilder: NotificationCompat.Builder = NotificationCompat.Builder(context, DOWNLOAD_SERVICE_CHANNEL_ID)
     private val workerNotificationBuilder: NotificationCompat.Builder = NotificationCompat.Builder(context, DOWNLOAD_WORKER_CHANNEL_ID)
     private val commandDownloadNotificationBuilder: NotificationCompat.Builder = NotificationCompat.Builder(context, COMMAND_DOWNLOAD_SERVICE_CHANNEL_ID)
@@ -357,13 +361,9 @@ class NotificationUtil(var context: Context) {
             bundle.putLong("logID", logID)
         }
 
-        val errorPendingIntent = NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.nav_graph)
-            .setDestination(R.id.downloadLogFragment)
-            .setArguments(bundle)
-            .createPendingIntent()
+        val errorPendingIntent = screenIntent("Queue")
 
-        val intent = Intent(context, MainActivity::class.java)
+        val intent = Intent(context, SpattubeActivity::class.java)
         intent.setAction(Intent.ACTION_VIEW)
         intent.putExtra("destination", "Queue")
         intent.putExtra("tab", "error")
@@ -374,7 +374,7 @@ class NotificationUtil(var context: Context) {
             PendingIntent.FLAG_IMMUTABLE
         )
 
-        val intent2 = Intent(context, MainActivity::class.java)
+        val intent2 = Intent(context, SpattubeActivity::class.java)
         intent2.setAction(Intent.ACTION_VIEW)
         intent2.putExtra("reconfigure", id)
         intent2.putExtra("tab", "error")
@@ -811,11 +811,7 @@ class NotificationUtil(var context: Context) {
         bundle.putBoolean("showDownloadsWithUpdatedFormats", true)
         bundle.putLongArray("downloadIds", downloadIds.toLongArray())
 
-        val openMultipleDownloads = NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.nav_graph)
-            .setDestination(R.id.homeFragment)
-            .setArguments(bundle)
-            .createPendingIntent()
+        val openMultipleDownloads = screenIntent("Home")
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.finished_download_notification_channel_name))
@@ -839,10 +835,7 @@ class NotificationUtil(var context: Context) {
     fun showQueriesFinished() {
         val notificationBuilder = getBuilder(DOWNLOAD_MISC_CHANNEL_ID)
 
-        val openMultipleDownloads = NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.nav_graph)
-            .setDestination(R.id.homeFragment)
-            .createPendingIntent()
+        val openMultipleDownloads = screenIntent("Home")
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.all_queries_finished))
@@ -865,10 +858,7 @@ class NotificationUtil(var context: Context) {
     fun showNewAppUpdate(version: String) {
         val notificationBuilder = getBuilder(DOWNLOAD_MISC_CHANNEL_ID)
 
-        val intent = NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.nav_graph)
-            .setDestination(R.id.homeFragment)
-            .createPendingIntent()
+        val intent = screenIntent("Home")
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.version_ready_to_download, version))
@@ -891,10 +881,7 @@ class NotificationUtil(var context: Context) {
     fun showNewPackageUpdate(packageName: String, version: String) {
         val notificationBuilder = getBuilder(DOWNLOAD_MISC_CHANNEL_ID)
 
-        val intent = NavDeepLinkBuilder(context)
-            .setGraph(R.navigation.nav_graph)
-            .setDestination(R.id.homeFragment)
-            .createPendingIntent()
+        val intent = screenIntent("Home")
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.package_version_ready_to_download, packageName, version))
