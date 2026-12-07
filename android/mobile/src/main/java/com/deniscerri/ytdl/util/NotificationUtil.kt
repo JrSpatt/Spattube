@@ -240,20 +240,20 @@ class NotificationUtil(var context: Context) {
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_FINISHED_CHANNEL_ID)
 
-        val contentText = StringBuilder("$title")
+        val fileName = filepath?.firstOrNull()?.let { File(it).name }?.takeIf { it.isNotBlank() }
+            ?: title?.takeIf { it.isNotBlank() }.orEmpty()
 
         val bitmap = brandIcon
         notificationBuilder
-            .setContentTitle("${res.getString(R.string.downloaded)} $title")
+            .setContentTitle(res.getString(R.string.downloaded).trimEnd(':', ' '))
             .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(bitmap)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
-            .setContentText(title)
+            .setContentText(fileName)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .clearActions()
         if (filepath != null){
-            contentText.append("\n\n"+ filepath.joinToString("\n"))
             try{
                 val uris = filepath.mapNotNull {
                     runCatching {
@@ -307,7 +307,7 @@ class NotificationUtil(var context: Context) {
                 notificationBuilder.addAction(0, res.getString(R.string.share), shareNotificationPendingIntent)
             }catch (_: Exception){}
         }
-        notificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(contentText.toString().trimIndent()))
+        if (fileName.isNotBlank()) notificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(fileName))
         notificationManager.notify(DOWNLOAD_FINISHED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
 
         if (

@@ -1,5 +1,10 @@
 # Spattube değişiklikleri
 
+## v2.5.1
+
+- Android **Kitaplık** ekranında sil düğmesi satırındaki `fillMaxWidth()` kaldırılarak başlık sütununun `0 dp` genişliğe sıkışması giderildi; indirilenlerin adı orta boyutta (en fazla 2 satır) görünür hâle getirildi.
+- Android indirme tamamlanma bildirimindeki uzun `/storage/...` dosya yolu ve başlık tekrarı kaldırıldı; bildirim yalnızca **İndirildi** başlığı, dosya adı ve **Dosya Aç / Paylaş** düğmelerini gösterir.
+
 ## v2.5
 
 - Android açılışında (`App.onCreate`) `auto_update_ytdlp` açıkken günde bir arka planda otomatik `yt-dlp` güncellemesi çalıştırılır; böylece pil kısıtlaması olan cihazlarda (MIUI vb.) motor eski sürümde takılı kalmaz.

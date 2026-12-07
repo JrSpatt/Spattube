@@ -13,15 +13,15 @@ exit /b %ERRORLEVEL%
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0packaging\deploy.ps1" -Repository "%~1" -VersionTag "%~2" -Mode DryRun
 exit /b %ERRORLEVEL%
 :usage
-echo Usage: deploy.cmd "https://github.com/OWNER/REPO.git" "v2.5" [--dry-run]
+echo Usage: deploy.cmd "https://github.com/OWNER/REPO.git" "v2.5.1" [--dry-run]
 exit /b 2
 
 :release
 set "REPO=https://github.com/JrSpatt/Spattube.git"
-set "TAG=v2.5"
+set "TAG=v2.5.1"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0packaging\deploy.ps1" -Repository "%REPO%" -VersionTag "%TAG%" -Mode DryRun
 if errorlevel 1 goto failed
-choice /C YN /M "Send v2.5 to GitHub and start the release build"
+choice /C YN /M "Send v2.5.1 to GitHub and start the release build"
 if not "%ERRORLEVEL%"=="1" exit /b 1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0packaging\deploy.ps1" -Repository "%REPO%" -VersionTag "%TAG%"
 if errorlevel 1 goto failed

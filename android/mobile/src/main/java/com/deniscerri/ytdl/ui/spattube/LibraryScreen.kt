@@ -107,20 +107,21 @@ fun LibraryScreen(activity: Activity, history: HistoryViewModel) {
                                 if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getString("history_quick_action", "share") == "open") MediaActions.openOrShareFiles(activity, item.downloadPath, true)
                                 else FileUtil.shareFileIntent(context, item.downloadPath)
                             }) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val displayTitle = item.title.ifBlank {
+                                    item.downloadPath.firstOrNull()?.let { java.io.File(it).nameWithoutExtension }?.takeIf { it.isNotBlank() } ?: item.url
+                                }
+                                Text(displayTitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(details, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(Modifier.width(8.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SpIconButton(SpattubeIcons.Open, stringResource(R.string.sp2_open),
                                         { MediaActions.openOrShareFiles(activity, item.downloadPath, true) })
                                     SpIconButton(SpattubeIcons.Share, stringResource(R.string.sp2_share),
                                         { FileUtil.shareFileIntent(context, item.downloadPath) })
                                 }
-                                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                                    SpIconButton(SpattubeIcons.Delete, stringResource(R.string.sp2_delete), { pendingDelete = item })
-                                }
+                                SpIconButton(SpattubeIcons.Delete, stringResource(R.string.sp2_delete), { pendingDelete = item })
                             }
                         }
                     }
