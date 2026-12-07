@@ -78,7 +78,7 @@ public class DownloadItem : ObservableObject
     public bool Failed => State == "Hata";
     private int _actualHeight;
     /// <summary>Height yt-dlp really chose. Zero until it reports it.</summary>
-    public int ActualHeight { get => _actualHeight; set { if (SetProperty(ref _actualHeight, value)) OnPropertyChanged(nameof(Quality)); } }
+    public int ActualHeight { get => _actualHeight; set { if (SetProperty(ref _actualHeight, value)) { OnPropertyChanged(nameof(Quality)); OnPropertyChanged(nameof(DetailLine)); } } }
     public string Quality => Request.Audio ? Request.Ext.ToUpperInvariant()
         : $"{(ActualHeight > 0 ? ActualHeight : Request.Height)}p · {Request.Ext.ToUpperInvariant()}";
     public ICommand OpenFileCommand { get; }
@@ -89,7 +89,7 @@ public class DownloadItem : ObservableObject
     internal int ListPosition { get; set; }
     public string RowTitle => ListPosition > 0 ? $"{ListPosition}. {Title}" : Title;
     public string Title { get => _title; set { if (SetProperty(ref _title, value)) OnPropertyChanged(nameof(RowTitle)); } }
-    public double Progress { get => _progress; set { if (SetProperty(ref _progress, value)) OnPropertyChanged(nameof(StatusText)); } }
+    public double Progress { get => _progress; set { if (SetProperty(ref _progress, value)) { OnPropertyChanged(nameof(StatusText)); OnPropertyChanged(nameof(DetailLine)); } } }
     public string FilePath { get => _filePath; set => SetProperty(ref _filePath, value); }
     public string State { get => _state; set { if (SetProperty(ref _state, value)) Refresh(); } }
     public string Speed { get => _speed; set { if (SetProperty(ref _speed, value)) Refresh(); } }
@@ -98,6 +98,8 @@ public class DownloadItem : ObservableObject
 
     public bool IsRunning => State is "Sırada" or "İndiriliyor" or "Duraklatıldı";
     public bool IsDone => State == "Tamamlandı";
+    public bool IsTransferring => State == "İndiriliyor";
+    public string DetailLine => $"{Quality}  ·  {StatusText}";
     public string StatusText => State switch
     {
         "İndiriliyor" => $"{Progress:0.#}%  {Speed}  {(string.IsNullOrEmpty(Eta) ? "" : "kalan " + Eta)}".Trim(),
@@ -107,6 +109,8 @@ public class DownloadItem : ObservableObject
 
     private void Refresh()
     {
+        OnPropertyChanged(nameof(IsTransferring));
+        OnPropertyChanged(nameof(DetailLine));
         OnPropertyChanged(nameof(Failed));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsDone));

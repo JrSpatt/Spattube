@@ -3,7 +3,7 @@ const tabs = new Map();
 const mediaTypes = new Set(["mp4", "webm", "m3u8", "mpd"]);
 let bridge, idle, pending;
 let queue = Promise.resolve();
-let cornerCache;
+
 
 function http(url) {
   try {
@@ -112,16 +112,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (records) for (const [key, record] of records) if (record.at < cutoff) records.delete(key);
     respond([...(records?.values() || [])].reverse());
   } else if (msg?.type === "settings") {
-    if (cornerCache?.until > Date.now()) respond({corner:cornerCache.value, showButton:cornerCache.show});
-    else {
-      askHost({type:"settings"}).then(result => {
-        const value = result?.corner || "top-right";
-        const show = result?.showButton !== false;
-        cornerCache = {value, show, until:Date.now() + 10_000};
-        respond({corner:value, showButton:show});
-      });
-      return true;
-    }
+    askHost({type:"settings"}).then(result => respond({corner:result?.corner || "top-right", showButton:result?.showButton !== false}));
+    return true;
   } else if (msg?.type === "download") {
     const url = http(msg.url);
     if (!url) respond({ok:false});

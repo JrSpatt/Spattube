@@ -13,7 +13,6 @@ public class AppSettings
 
     // Mini pencere hafızası
     public int BrowserIndex { get; set; }
-    public bool MinimizeOnClose { get; set; } = true;
     public string ButtonCorner { get; set; } = "top-right";
     public bool ShowPageButton { get; set; } = true;     // "Spattube ile indir" button next to the video
     public bool ReuseResolve { get; set; } = true;       // reuse one resolve for the download

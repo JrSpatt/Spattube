@@ -27,7 +27,7 @@ Spattube downloads videos and audio with yt-dlp on Windows and Android. Video ca
 2. On the first start the app downloads yt-dlp, FFmpeg, ffprobe and Deno. If aria2c is available, the multi-connection option is enabled too. These tools live in `%LOCALAPPDATA%\Spattube\tools`. yt-dlp is installed as its unpacked build in `tools\ytdlp\<version>`, because that build starts in about a third of the time of the single-file `yt-dlp.exe`. If verification fails, setup stops and reports the error.
 3. Paste a link and press **İndirme seçenekleri** (Download options). The panel opens inside the window. Choose Video or Audio, the quality and the format, then download.
 4. The default folder is `%USERPROFILE%\Downloads\Spattube`. You can change it in Settings with the folder picker.
-5. Closing the window can minimize the app or exit it, depending on a setting. To quit completely, use **Çıkış** (Exit) in the tray menu.
+5. Closing the main window exits the app and stops active downloads. Use the minimize button to keep them running.
 
 While the real list of qualities is still loading, the panel already shows the video thumbnail, the title and the channel (for YouTube links). If you have downloaded before, the button reads **Son seçimle indir** (Download with last choice). It starts the download with your last format and uses your last height as the upper limit.
 
@@ -52,7 +52,6 @@ The group header shows the total completed. Each active video has its own row wi
 | Update the engine automatically | Updates yt-dlp daily and after a failure. |
 | Reuse the resolve for the same video | The download reuses the video information that the options panel already fetched (kept in memory for a few minutes, never saved). Turn it off if a download ever picks an unexpected quality. |
 | Ask for options when downloading from the extension | When off, links from the extension download at once with the automatic choice (format and height) below it. |
-| Close button | Minimize the window or exit the app. |
 | Show the “İndir” button next to the video | Turns the page button of the extension on or off. |
 | Button position | Top right, top left, bottom right or bottom left. |
 | Timing log | Shows the time of each step of the last downloads. |
@@ -74,7 +73,7 @@ When a stream is detected through partial responses, choose the page download op
 
 1. In the Windows app open **Settings → Tarayıcı uzantısı**, pick the browser and press **Uzantıyı kur** (Install the extension).
 2. In Chrome, Edge or Brave, copy the extensions address from the guide, open it in a new tab, turn on **Developer mode**, press **Load unpacked** and paste the extension folder path from the guide. In Firefox, pick the Mozilla-signed XPI file on the **Add-ons** page.
-3. On YouTube, **İndir** appears next to the video information. On Shorts it uses free space outside the player. If space is insufficient, use the extension menu. Select **×** to hide the button for the current video.
+3. On YouTube, **İndir** appears outside the selected corner of the player. On Shorts it uses free space outside the player. If space is insufficient, use the extension menu. Select **×** to hide the button for the current video.
 4. With the button off you can still download: click the Spattube icon in the browser toolbar and press **Bu sekmedeki videoyu indir** (Download the video in this tab). The same list shows other media found on the page. The right-click menu **Spattube ile indir** works on pages and links too.
 
 After the Windows app updates, the installed extension is refreshed in the same folder. Press **Reload** on the browser's extensions page. The extension ID is fixed as `oggngalfghgneejcannaiclbcmlcjach` and the Native Messaging name is `com.spattube.host`. Extra network detection for YouTube and Google Video is optional and asks for permission first. After you change the button settings in the Windows app, the page applies them within a few seconds or when you return to the tab.
@@ -96,11 +95,11 @@ Extract the full ZIP into an empty folder and run **deploy.cmd** with no argumen
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.3` becomes `2.3`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.3.1` becomes `2.3.1`). Choose a tag that is not used yet.
 
 The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
@@ -156,7 +155,7 @@ Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçt
 2. İlk açılışta yt-dlp, FFmpeg, ffprobe ve Deno indirilir. aria2c kullanılabiliyorsa çoklu bağlantı seçeneği de etkinleşir. Araçlar `%LOCALAPPDATA%\Spattube\tools` altında tutulur. yt-dlp, tek dosyalı `yt-dlp.exe` yerine paketlenmemiş sürümüyle `tools\ytdlp\<sürüm>` klasörüne kurulur, çünkü bu sürüm yaklaşık üçte biri sürede başlar. Doğrulama başarısızsa kurulum durur ve hata gösterilir.
 3. Bağlantıyı yapıştırıp **İndirme seçenekleri** düğmesine bas. Panel pencerenin içinde açılır. Video veya Ses, kalite ve biçimi seçip indir.
 4. Varsayılan klasör `%USERPROFILE%\Downloads\Spattube`. Ayarlar’daki klasör seçiciyle değiştirebilirsin.
-5. Kapat düğmesi bir ayara göre uygulamayı küçültür ya da kapatır. Tamamen çıkmak için tepsi menüsünden **Çıkış**’ı seç.
+5. Ana penceredeki kapat düğmesi uygulamadan çıkar ve etkin indirmeleri durdurur. İndirmelerin sürmesi için küçült düğmesini kullan.
 
 Gerçek kalite listesi yüklenirken panel YouTube bağlantılarında küçük resmi, başlığı ve kanal adını hemen gösterir. Daha önce indirme yaptıysan düğme **Son seçimle indir** olur. Bu düğme son biçimini kullanır ve son yüksekliği üst sınır sayar.
 
@@ -181,7 +180,6 @@ Grup başlığı tamamlanan sayıyı gösterir. Paralel inen her videonun seçim
 | Motoru otomatik güncelle | yt-dlp’yi günde bir ve hata sonrası günceller. |
 | Aynı video için çözümlemeyi yeniden kullan | İndirme, seçenek panelinin zaten aldığı video bilgisini kullanır (birkaç dakika bellekte tutulur, hiçbir yere kaydedilmez). Bir indirme beklenmedik kalite seçerse kapat. |
 | Uzantıdan indirirken seçenekleri sor | Kapalıyken uzantıdan gelen bağlantılar, altındaki otomatik tercihle (biçim ve yükseklik) hemen iner. |
-| Kapat düğmesi | Pencereyi küçültür veya uygulamayı kapatır. |
 | Videonun yanında “İndir” düğmesini göster | Uzantının sayfa düğmesini açar veya kapatır. |
 | Düğme konumu | Sağ üst, sol üst, sağ alt veya sol alt. |
 | Tanılama | Son indirmelerin her adımının süresini gösterir. |
@@ -203,7 +201,7 @@ Kısmi medya yanıtı algılandığında sayfadan indir seçeneğini kullan. Ekl
 
 1. Windows uygulamasında **Ayarlar → Tarayıcı uzantısı** bölümünden tarayıcıyı seç ve **Uzantıyı kur** düğmesine bas.
 2. Chrome, Edge veya Brave’de rehberdeki uzantılar adresini kopyalayıp yeni sekmede aç, **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** düğmesine bas ve rehberdeki uzantı klasörünün yolunu yapıştır. Firefox’ta **Eklentiler** sayfasından Mozilla imzalı XPI dosyasını seç.
-3. YouTube’da **İndir** düğmesi video bilgileri yanında görünür. Shorts’ta oynatıcının dışında boş alan aranır. Yer yoksa uzantı menüsünü kullan. **×** düğmeyi o video için gizler.
+3. YouTube’da **İndir** düğmesi oynatıcının seçilen köşesinin dışında görünür. Shorts’ta oynatıcının dışında boş alan aranır. Yer yoksa uzantı menüsünü kullan. **×** düğmeyi o video için gizler.
 4. Düğme kapalıyken de indirebilirsin: tarayıcı araç çubuğundaki Spattube simgesine tıkla ve **Bu sekmedeki videoyu indir** düğmesine bas. Aynı listede sayfada bulunan diğer medya da görünür. Sağ tık menüsündeki **Spattube ile indir** sayfalarda ve bağlantılarda da çalışır.
 
 Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Tarayıcının uzantılar sayfasında **Yenile**’ye bas. Uzantı kimliği `oggngalfghgneejcannaiclbcmlcjach`, Native Messaging adı `com.spattube.host` olarak sabittir. YouTube ve Google Video için ek ağ algılaması isteğe bağlıdır ve önce izin ister. Düğme ayarlarını Windows uygulamasında değiştirince sayfa bunu birkaç saniye içinde veya sekmeye döndüğünde uygular.
@@ -225,11 +223,11 @@ ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını para
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.3` → `2.3`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.3.1` → `2.3.1`). Daha önce kullanılmamış bir etiket seç.
 
 ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 

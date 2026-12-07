@@ -19,7 +19,7 @@ public partial class MainWindow : Window
         LoadSettings();
 
         ParBox.ValueChanged += (_, _) => SaveSettings();
-        foreach (var box in new[] { AskChk, MinimizeChk, AriaChk, AutoChk, ReuseChk, ShowButtonChk })
+        foreach (var box in new[] { AskChk, AriaChk, AutoChk, ReuseChk, ShowButtonChk })
             box.IsCheckedChanged += (_, _) => SaveSettings();
         foreach (var box in new[] { FormatBox, HeightBox, CornerBox, BrowserBox })
             box.SelectionChanged += (_, _) => SaveSettings();
@@ -41,7 +41,7 @@ public partial class MainWindow : Window
         Opened += async (_, _) => await RefreshVersion();
         Closing += (_, e) =>
         {
-            if (!App.Exiting) { e.Cancel = true; if (App.Settings.MinimizeOnClose) WindowState = WindowState.Minimized; else Dispatcher.UIThread.Post(App.ExitApp); } // kapatınca tepside çalışmaya devam
+            if (!App.Exiting) { e.Cancel = true; Dispatcher.UIThread.Post(App.ExitApp); }
         };
     }
 
@@ -56,7 +56,6 @@ public partial class MainWindow : Window
         FormatBox.SelectedItem = s.LastAudio ? s.LastAudioExt : s.LastVideoExt;
         HeightBox.ItemsSource = new[] { 144, 240, 360, 480, 720, 1080, 1440, 2160, 4320, s.LastHeight }.Distinct().OrderBy(x => x).ToArray();
         HeightBox.SelectedItem = s.LastHeight;
-        MinimizeChk.IsChecked = s.MinimizeOnClose;
         CornerBox.ItemsSource = new[] { "Sağ üst", "Sol üst", "Sağ alt", "Sol alt" };
         CornerBox.SelectedIndex = Math.Max(0, Array.IndexOf(Corners, s.ButtonCorner));
         DirBox.Text = s.DownloadDir;
@@ -121,7 +120,6 @@ public partial class MainWindow : Window
         s.ReuseResolve = ReuseChk.IsChecked == true;
         s.ShowPageButton = ShowButtonChk.IsChecked == true;
         s.SkipPopup = AskChk.IsChecked != true;
-        s.MinimizeOnClose = MinimizeChk.IsChecked == true;
         s.ButtonCorner = Corners[CornerBox.SelectedIndex];
         if (FormatBox.SelectedItem is string format && HeightBox.SelectedItem is int height)
         {

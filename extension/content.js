@@ -53,6 +53,7 @@
     row.style.justifyContent = left ? "flex-start" : "flex-end";
     row.classList.toggle("shorts", shorts);
     if (shorts) {
+      row.style.paddingLeft = ""; row.style.paddingRight = "";
       if (row.parentNode !== document.body) document.body.append(row);
       const w = row.offsetWidth, h = row.offsetHeight;
       const x = left ? bounds.left : bounds.right - w;
@@ -65,15 +66,20 @@
       if (spot) { row.style.left = spot[0]+"px"; row.style.top = spot[1]+"px"; }
       row.style.visibility = spot ? "visible" : "hidden";
     } else {
-      // Metadata is in normal document flow outside both player sizing and Mix sidebar.
-      const watch = player.closest("ytd-watch-flexy");
-      const anchor = watch?.querySelector("#below ytd-watch-metadata") || watch?.querySelector("#below");
+      // Reserve a separate row beside the actual player wrapper, never beside the description.
+      const anchor = player.closest("#full-bleed-container, #player-wide-container") ||
+        player.closest("#primary-inner > #player") || player.closest("#player-container-outer");
       placementAnchor = anchor;
       if (!anchor || player.contains(anchor)) { row.remove(); return; }
       row.style.left = ""; row.style.top = "";
       if (top && anchor.previousElementSibling !== row) anchor.before(row);
       if (!top && anchor.nextElementSibling !== row) anchor.after(row);
-      row.style.visibility = overlaps(widget.getBoundingClientRect(), bounds) ? "hidden" : "visible";
+      const frame = placementPlayer.getBoundingClientRect();
+      const strip = row.getBoundingClientRect();
+      row.style.paddingLeft = Math.max(0, frame.left-strip.left)+"px";
+      row.style.paddingRight = Math.max(0, strip.right-frame.right)+"px";
+      const button = widget.getBoundingClientRect();
+      row.style.visibility = overlaps(button, frame) || (top ? button.bottom > frame.top+1 : button.top < frame.bottom-1) ? "hidden" : "visible";
     }
   }
   close.onclick = e => { e.stopPropagation(); dismissed = true; row.remove(); };

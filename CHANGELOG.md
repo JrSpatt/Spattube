@@ -1,5 +1,11 @@
 # Spattube değişiklikleri
 
+## v2.3.1
+
+- Windows ana penceresinde kapat düğmesi artık mevcut küçültme tercihinden bağımsız olarak uygulamadan çıkar. Küçült düğmesi çalışmayı sürdürür.
+- Tekil indirmeler, oynatma listeleri ve geçmiş için ortak iki satırlı düzen kullanılır. Başlık, kalite ve durum daha küçük yazıyla gösterilir. İlerleme çizgisi yalnız aktarım sırasında görünür. Uzun başlık ve hata metni üzerine gelince okunabilir.
+- YouTube sayfa düğmesi açıklamaya göre değil oynatıcı kapsayıcısının üst veya alt kenarına göre yerleştirilir. Sağ/sol seçimi aynı satır içinde uygulanır. Tarayıcıya dönüldüğünde konum tercihi yeniden okunur.
+
 ## v2.3
 
 - Windows oynatma listeleri açılır başlık altında numaralı video satırları gösterir. Yeni veya son biten liste en üste taşınır. Tekil tamamlanan, başarısız ve iptal edilen indirmeler ayrı açılır bölümlerde toplanır.
