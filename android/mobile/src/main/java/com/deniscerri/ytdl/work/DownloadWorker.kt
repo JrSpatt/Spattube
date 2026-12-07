@@ -274,51 +274,72 @@ class DownloadWorker(
                                     return@runCatching com.deniscerri.ytdl.core.models.ExecuteResponse(emptyList(), 0, 0, "", "")
                                 }
                             }
-                            val request = ytdlpUtil.buildYTDLRequest(downloadItem)
-                            engineRequest = request
-                            if (downloadItem.title.isBlank() && downloadItem.type != DownloadType.command) {
-                                request.addOption("--no-simulate")
-                                request.addOption("--print", "before_dl:SPATTUBE_METADATA:%(.{title,uploader,duration,thumbnail})j")
-                            }
                             var lastUiUpdate = 0L
                             var lastStage = resources.getString(R.string.stage_resolving)
-                            RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
-                            RuntimeManager.getInstance().execute(
-                                request = request,
-                                processId = downloadItem.id.toString(),
-                                redirectErrorStream = true,
-                                usingCacheDir = true
-                            ) { progress, _, line ->
-                                val now = android.os.SystemClock.elapsedRealtime()
-                                DownloadStageText.describe(resources, line, progress.toInt())?.let { stage ->
-                                    failureStage = if (line.startsWith("[download]")) resources.getString(R.string.stage_downloading) else stage
+                            fun runEngine(req: com.deniscerri.ytdl.core.models.YTDLRequest, useCache: Boolean): com.deniscerri.ytdl.core.models.ExecuteResponse {
+                                engineRequest = req
+                                if (downloadItem.title.isBlank() && downloadItem.type != DownloadType.command) {
+                                    req.addOption("--no-simulate")
+                                    req.addOption("--print", "before_dl:SPATTUBE_METADATA:%(.{title,uploader,duration,thumbnail})j")
                                 }
-                                if (line.startsWith("SPATTUBE_METADATA:")) {
-                                    // Title, author and thumbnail arrive before the transfer starts. Show them on the card now.
-                                    runCatching {
-                                        val data = org.json.JSONObject(line.substringAfter(':'))
-                                        val early = if (data.isNull("title")) "" else data.optString("title")
-                                        if (early.isNotBlank() && downloadItem.title.isBlank()) {
-                                            val by = if (data.isNull("uploader")) "" else data.optString("uploader")
-                                            val picture = if (data.isNull("thumbnail")) "" else data.optString("thumbnail")
-                                            downloadItem.title = early
-                                            if (downloadItem.author.isBlank()) downloadItem.author = by
-                                            if (downloadItem.thumb.isBlank()) downloadItem.thumb = picture
-                                            runBlocking { dao.setMetadataIfMissing(downloadItem.id, early, downloadItem.author, downloadItem.thumb) }
-                                        }
+                                RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
+                                return RuntimeManager.getInstance().execute(
+                                    request = req,
+                                    processId = downloadItem.id.toString(),
+                                    redirectErrorStream = true,
+                                    usingCacheDir = useCache
+                                ) { progress, _, line ->
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    DownloadStageText.describe(resources, line, progress.toInt())?.let { stage ->
+                                        failureStage = if (line.startsWith("[download]")) resources.getString(R.string.stage_downloading) else stage
                                     }
-                                } else if (now - lastUiUpdate >= 250) {
-                                    lastUiUpdate = now
-                                    DownloadStageText.describe(resources, line, progress.toInt())?.let { lastStage = it }
-                                    WorkerEventBus.post(WorkerProgress(progress.toInt(), lastStage, downloadItem.id, downloadItem.logID))
-                                    val title = downloadItem.title.ifEmpty { downloadItem.url }
-                                    notificationUtil.updateDownloadNotification(
-                                        downloadItem.id.toInt(), lastStage, progress.toInt(), 0, title,
-                                        NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
-                                    )
+                                    if (line.startsWith("SPATTUBE_METADATA:")) {
+                                        // Title, author and thumbnail arrive before the transfer starts. Show them on the card now.
+                                        runCatching {
+                                            val data = org.json.JSONObject(line.substringAfter(':'))
+                                            val early = if (data.isNull("title")) "" else data.optString("title")
+                                            if (early.isNotBlank() && downloadItem.title.isBlank()) {
+                                                val by = if (data.isNull("uploader")) "" else data.optString("uploader")
+                                                val picture = if (data.isNull("thumbnail")) "" else data.optString("thumbnail")
+                                                downloadItem.title = early
+                                                if (downloadItem.author.isBlank()) downloadItem.author = by
+                                                if (downloadItem.thumb.isBlank()) downloadItem.thumb = picture
+                                                runBlocking { dao.setMetadataIfMissing(downloadItem.id, early, downloadItem.author, downloadItem.thumb) }
+                                            }
+                                        }
+                                    } else if (now - lastUiUpdate >= 250) {
+                                        lastUiUpdate = now
+                                        DownloadStageText.describe(resources, line, progress.toInt())?.let { lastStage = it }
+                                        WorkerEventBus.post(WorkerProgress(progress.toInt(), lastStage, downloadItem.id, downloadItem.logID))
+                                        val title = downloadItem.title.ifEmpty { downloadItem.url }
+                                        notificationUtil.updateDownloadNotification(
+                                            downloadItem.id.toInt(), lastStage, progress.toInt(), 0, title,
+                                            NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
+                                        )
+                                    }
+                                    if (logString.length >= 96 * 1024) logString.delete(0, 32 * 1024)
+                                    if (!line.startsWith("SPATTUBE_METADATA:")) logString.append(line).append('\n')
                                 }
-                                if (logString.length >= 96 * 1024) logString.delete(0, 32 * 1024)
-                                if (!line.startsWith("SPATTUBE_METADATA:")) logString.append(line).append('\n')
+                            }
+                            try {
+                                runEngine(ytdlpUtil.buildYTDLRequest(downloadItem), true)
+                            } catch (firstErr: com.deniscerri.ytdl.core.models.ExecuteException) {
+                                val msg = firstErr.localizedMessage.orEmpty()
+                                val is403 = msg.contains("HTTP Error 403", ignoreCase = true) || msg.contains("403: Forbidden", ignoreCase = true)
+                                if (!is403 || this@DownloadWorker.isStopped) throw firstErr
+                                engineRequest?.let(FileUtil::deleteConfigFiles)
+                                runCatching { File(FileUtil.getCacheYTDLPPath(context)).deleteRecursively() }
+                                runCatching {
+                                    val infoJsonName = MessageDigest.getInstance("MD5").digest(downloadItem.url.toByteArray()).toHexString()
+                                    FileUtil.deleteFile("${FileUtil.getInfoJsonPath(context)}/${infoJsonName}.info.json")
+                                }
+                                val retryReq = ytdlpUtil.buildYTDLRequest(downloadItem)
+                                val lowerUrl = downloadItem.url.lowercase(Locale.ROOT)
+                                if (lowerUrl.contains("youtube.com") || lowerUrl.contains("youtu.be")) {
+                                    retryReq.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,default")
+                                }
+                                failureStage = resources.getString(R.string.stage_resolving)
+                                runEngine(retryReq, false)
                             }
                         }.mapCatching {
                             notificationUtil.clearNotificationThrottleState(downloadItem.id.toInt())

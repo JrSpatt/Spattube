@@ -1,5 +1,10 @@
 # Spattube değişiklikleri
 
+## v2.4.1
+
+- Android ana ekran, Kuyruk, Kitaplık ve Ayarlar ekranlarının kökü `Surface(color = background, contentColor = onBackground)` ile sarılarak koyu temada siyah kalan tüm sekme başlıkları ve metinler düzeltildi.
+- Android `DownloadWorker` içinde YouTube `HTTP Error 403: Forbidden` hatasında `yt-dlp` önbelleği ve `.info.json` temizlenerek alternatif YouTube istemcisiyle (`android_vr,tv_embedded,default`, `--no-cache-dir`) otomatik 1 kez yeniden deneme eklendi.
+
 ## v2.4
 
 ### Android

@@ -47,7 +47,9 @@ try {
     & $git merge-base --is-ancestor $manifest.base $tip
     if ($LASTEXITCODE -ne 0) { throw 'Remote main does not contain this package baseline.' }
 
-    $remoteChanged = @(Invoke-Git -c core.quotePath=false diff --name-only --no-renames $manifest.base $tip)
+    $remoteSubjects = @(Invoke-Git log --format=%s "$($manifest.base)..$tip")
+    $onlyOwnReleases = $remoteSubjects.Count -gt 0 -and ($remoteSubjects | Where-Object { $_ -cnotmatch '\ASpattube v[0-9]' }).Count -eq 0
+    $remoteChanged = if ($onlyOwnReleases) { @() } else { @(Invoke-Git -c core.quotePath=false diff --name-only --no-renames $manifest.base $tip) }
     # Only retire old Android source paths explicitly listed by the reviewed package.
     # The blob ID pins the original contents, including across later remote commits.
     $tree = @{}

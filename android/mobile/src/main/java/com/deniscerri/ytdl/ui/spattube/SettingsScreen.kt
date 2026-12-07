@@ -74,7 +74,8 @@ fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: (
     var revision by remember { mutableIntStateOf(0) }
     val defaultText = stringResource(R.string.sp2_default)
 
-    Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             SpIconButton(SpattubeIcons.Back, stringResource(R.string.sp2_back), onBack)
             Spacer(Modifier.width(14.dp))
@@ -237,6 +238,7 @@ fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: (
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { reset = false }) { Text(stringResource(android.R.string.cancel)) } })
             }
         }
+    }
     }
 }
 
