@@ -1,5 +1,12 @@
 # Spattube değişiklikleri
 
+## v2.5
+
+- Android açılışında (`App.onCreate`) `auto_update_ytdlp` açıkken günde bir arka planda otomatik `yt-dlp` güncellemesi çalıştırılır; böylece pil kısıtlaması olan cihazlarda (MIUI vb.) motor eski sürümde takılı kalmaz.
+- Android `DownloadWorker` `HTTP Error 403` kurtarmasında yarım kalan `.part` dosyaları da temizlenir ve `auto_update_ytdlp` açıksa yeniden denemeden önce `yt-dlp` otomatik güncellenir.
+- Android **Günlükler** penceresine (`FailureAction`) metin seçimi (`SelectionContainer`) ve tek dokunuşla **Kopyala** düğmesi eklendi.
+- `packaging/deploy.ps1` önceki kendi `Spattube v...` yayın commit'lerini çakışma saymadan doğrudan yeni sürüm gönderecek şekilde güncellendi.
+
 ## v2.4.1
 
 - Android ana ekran, Kuyruk, Kitaplık ve Ayarlar ekranlarının kökü `Surface(color = background, contentColor = onBackground)` ile sarılarak koyu temada siyah kalan tüm sekme başlıkları ve metinler düzeltildi.

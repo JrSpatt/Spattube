@@ -95,11 +95,11 @@ Extract the full ZIP into an empty folder and run **deploy.cmd** with no argumen
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4.1.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4.1.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.4.1.1` becomes `2.4.1`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.5.1` becomes `2.5`). Choose a tag that is not used yet.
 
 The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
@@ -223,11 +223,11 @@ ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını para
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4.1.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4.1.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.4.1.1` → `2.4.1`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.5.1` → `2.5`). Daha önce kullanılmamış bir etiket seç.
 
 ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 

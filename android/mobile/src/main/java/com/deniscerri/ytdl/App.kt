@@ -70,6 +70,20 @@ class App : Application() {
                     .filter { it.status == ObserveSourcesRepository.SourceStatus.ACTIVE && !it.hasReachedEnd() }
                     .forEach { scheduler.schedule(it) }         // idempotent: FLAG_UPDATE_CURRENT updates in place
 
+                if (sharedPreferences.getBoolean("auto_update_ytdlp", true)) {
+                    val now = System.currentTimeMillis()
+                    val last = sharedPreferences.getLong("sp_last_ytdlp_auto_update", 0L)
+                    if (now - last >= 24L * 60 * 60 * 1000) {
+                        runCatching {
+                            val res = com.deniscerri.ytdl.util.UpdateUtil(this@App).updateYTDL()
+                            if (res.status == com.deniscerri.ytdl.util.UpdateUtil.YTDLPUpdateStatus.DONE ||
+                                res.status == com.deniscerri.ytdl.util.UpdateUtil.YTDLPUpdateStatus.ALREADY_UP_TO_DATE) {
+                                sharedPreferences.edit { putLong("sp_last_ytdlp_auto_update", now) }
+                            }
+                        }
+                    }
+                }
+
             }catch (e: Exception){
                 Looper.prepare().runCatching {
                     Toast.makeText(this@App, e.message, Toast.LENGTH_SHORT).show()

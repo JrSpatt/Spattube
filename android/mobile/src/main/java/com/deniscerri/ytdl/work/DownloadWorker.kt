@@ -328,10 +328,20 @@ class DownloadWorker(
                                 val is403 = msg.contains("HTTP Error 403", ignoreCase = true) || msg.contains("403: Forbidden", ignoreCase = true)
                                 if (!is403 || this@DownloadWorker.isStopped) throw firstErr
                                 engineRequest?.let(FileUtil::deleteConfigFiles)
+                                runCatching { tempFileDir.listFiles()?.forEach { f -> f.deleteRecursively() } }
                                 runCatching { File(FileUtil.getCacheYTDLPPath(context)).deleteRecursively() }
                                 runCatching {
                                     val infoJsonName = MessageDigest.getInstance("MD5").digest(downloadItem.url.toByteArray()).toHexString()
                                     FileUtil.deleteFile("${FileUtil.getInfoJsonPath(context)}/${infoJsonName}.info.json")
+                                }
+                                if (sharedPreferences.getBoolean("auto_update_ytdlp", true)) {
+                                    runCatching {
+                                        val res = com.deniscerri.ytdl.util.UpdateUtil(context).updateYTDL()
+                                        if (res.status == com.deniscerri.ytdl.util.UpdateUtil.YTDLPUpdateStatus.DONE ||
+                                            res.status == com.deniscerri.ytdl.util.UpdateUtil.YTDLPUpdateStatus.ALREADY_UP_TO_DATE) {
+                                            sharedPreferences.edit().putLong("sp_last_ytdlp_auto_update", System.currentTimeMillis()).apply()
+                                        }
+                                    }
                                 }
                                 val retryReq = ytdlpUtil.buildYTDLRequest(downloadItem)
                                 val lowerUrl = downloadItem.url.lowercase(Locale.ROOT)
