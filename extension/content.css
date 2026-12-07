@@ -1,4 +1,4 @@
-#spattube-placement { display: flex; padding: 3px 0; width: 100%; box-sizing: border-box; }
+#spattube-placement { position: relative; z-index: 10; display: flex; padding: 4px 0; width: 100%; box-sizing: border-box; }
 #spattube-placement.shorts { position: fixed; width: max-content; z-index: 55; }
 #spattube-widget {
   position: relative; display: flex; align-items: center;

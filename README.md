@@ -27,7 +27,7 @@ Spattube downloads videos and audio with yt-dlp on Windows and Android. Video ca
 2. On the first start the app downloads yt-dlp, FFmpeg, ffprobe and Deno. If aria2c is available, the multi-connection option is enabled too. These tools live in `%LOCALAPPDATA%\Spattube\tools`. yt-dlp is installed as its unpacked build in `tools\ytdlp\<version>`, because that build starts in about a third of the time of the single-file `yt-dlp.exe`. If verification fails, setup stops and reports the error.
 3. Paste a link and press **İndirme seçenekleri** (Download options). The panel opens inside the window. Choose Video or Audio, the quality and the format, then download.
 4. The default folder is `%USERPROFILE%\Downloads\Spattube`. You can change it in Settings with the folder picker.
-5. Closing the main window exits the app and stops active downloads. Use the minimize button to keep them running.
+5. Closing the main window exits the app and saves unfinished downloads so they resume on the next launch. Use the minimize button to keep them running in the background.
 
 While the real list of qualities is still loading, the panel already shows the video thumbnail, the title and the channel (for YouTube links). If you have downloaded before, the button reads **Son seçimle indir** (Download with last choice). It starts the download with your last format and uses your last height as the upper limit.
 
@@ -82,7 +82,7 @@ After the Windows app updates, the installed extension is refreshed in the same 
 
 In a download failure notification, open **Logs** for the failed stage and recorded details, or **Configure download** to choose a format and requeue the same failed item. Detailed logging must have been enabled before the attempt to show the full recorded output.
 
-Android 10 or newer on ARM devices. Open **Download** to paste a link or enter a YouTube search. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
+Android 10 or newer on 64-bit ARM (ARM64) devices. Open **Download** to paste a link or enter a YouTube search. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
 
 **Queue** shows active, waiting, failed and cancelled downloads. **Library** opens, shares or removes downloaded files. The compact bottom bar follows the horizontal swipe. The gear opens settings. Additional download preferences and developer controls are collapsed. System, light, dark and high contrast themes are available. Audio and video share the Downloads/Spattube folder. Resetting Spattube preferences does not erase media or history.
 
@@ -95,11 +95,11 @@ Extract the full ZIP into an empty folder and run **deploy.cmd** with no argumen
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.3.1` becomes `2.3.1`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.4` becomes `2.4`). Choose a tag that is not used yet.
 
 The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
@@ -155,7 +155,7 @@ Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçt
 2. İlk açılışta yt-dlp, FFmpeg, ffprobe ve Deno indirilir. aria2c kullanılabiliyorsa çoklu bağlantı seçeneği de etkinleşir. Araçlar `%LOCALAPPDATA%\Spattube\tools` altında tutulur. yt-dlp, tek dosyalı `yt-dlp.exe` yerine paketlenmemiş sürümüyle `tools\ytdlp\<sürüm>` klasörüne kurulur, çünkü bu sürüm yaklaşık üçte biri sürede başlar. Doğrulama başarısızsa kurulum durur ve hata gösterilir.
 3. Bağlantıyı yapıştırıp **İndirme seçenekleri** düğmesine bas. Panel pencerenin içinde açılır. Video veya Ses, kalite ve biçimi seçip indir.
 4. Varsayılan klasör `%USERPROFILE%\Downloads\Spattube`. Ayarlar’daki klasör seçiciyle değiştirebilirsin.
-5. Ana penceredeki kapat düğmesi uygulamadan çıkar ve etkin indirmeleri durdurur. İndirmelerin sürmesi için küçült düğmesini kullan.
+5. Ana penceredeki kapat düğmesi uygulamadan çıkar ve yarım kalan indirmeleri bir sonraki açılışta devam etmek üzere kaydeder. İndirmelerin arka planda sürmesi için küçült düğmesini kullan.
 
 Gerçek kalite listesi yüklenirken panel YouTube bağlantılarında küçük resmi, başlığı ve kanal adını hemen gösterir. Daha önce indirme yaptıysan düğme **Son seçimle indir** olur. Bu düğme son biçimini kullanır ve son yüksekliği üst sınır sayar.
 
@@ -210,7 +210,7 @@ Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Ta
 
 Hata bildirimindeki **Günlükler** ilgili aşamayı ve varsa kaydı gösterir. **İndirmeyi ayarla** ile biçimi seçip aynı hatalı işi tekrar sıraya alabilirsin. Ayrıntılı çıktı için günlük kaydı denemeden önce açılmış olmalı.
 
-ARM cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir bağlantı yapıştır veya YouTube’da aramak için video adını yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
+64-bit ARM (ARM64) cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir bağlantı yapıştır veya YouTube’da aramak için video adını yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
 
 **Kuyruk** çalışan, bekleyen, hatalı ve iptal edilen indirmeleri gösterir. **Kitaplık** ile dosyaları açabilir, paylaşabilir ve silebilirsin. Alt çubuk yatay kaydırmayı izler. Dişli simgesi ayarları açar. Ek indirme tercihleri ve geliştirici seçenekleri başlangıçta kapalı bölümlerdedir. Tema seçenekleri Sistem, Açık, Koyu ve Yüksek kontrasttır. Ses ve video aynı İndirilenler/Spattube klasörüne kaydedilir. Tercihleri sıfırlamak geçmişi veya dosyaları silmez.
 
@@ -223,11 +223,11 @@ ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını para
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.4"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.3.1` → `2.3.1`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.4` → `2.4`). Daha önce kullanılmamış bir etiket seç.
 
 ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 

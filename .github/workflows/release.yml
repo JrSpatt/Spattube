@@ -241,6 +241,19 @@ jobs:
         with:
           path: release
           merge-multiple: true
+      - name: Sürüm notlarını ayıkla
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -v tag="## $RELEASE_TAG" '
+            { sub(/\r$/, "") }
+            $0 == tag { found=1; print; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [[ ! -s release-notes.md ]]; then
+            printf '## %s\n\nDeğişiklikler için depodaki `CHANGELOG.md` dosyasına bakın.\n' "$RELEASE_TAG" > release-notes.md
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           target_commitish: ${{ needs.version.outputs.commit }}
@@ -249,7 +262,7 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          body_path: CHANGELOG.md
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             release/Spattube-${{ env.RELEASE_TAG }}.apk

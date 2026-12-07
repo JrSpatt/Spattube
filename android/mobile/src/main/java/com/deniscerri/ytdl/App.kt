@@ -80,7 +80,15 @@ class App : Application() {
     }
     internal fun ensurePreferenceDefaults(){
         val sp = PreferenceManager.getDefaultSharedPreferences(this)
-        if (sp.getInt("spattube_defaults", 0) == 1) return
+        val version = sp.getInt("spattube_defaults", 0)
+        if (version >= 2) return
+        if (version == 1) {
+            sp.edit {
+                putBoolean("quick_download", false)
+                putInt("spattube_defaults", 2)
+            }
+            return
+        }
         sp.edit {
             if (!sp.contains("add_chapters")) putBoolean("add_chapters", true)
             if (!sp.contains("aria2")) putBoolean("aria2", false)
@@ -107,7 +115,7 @@ class App : Application() {
             if (!sp.contains("preferred_format_size")) putString("preferred_format_size", "")
             if (!sp.contains("preferred_format_size_audio")) putString("preferred_format_size_audio", "")
             if (!sp.contains("proxy")) putString("proxy", "")
-            if (!sp.contains("quick_download")) putBoolean("quick_download", true)
+            if (!sp.contains("quick_download")) putBoolean("quick_download", false)
             if (!sp.contains("recode_video")) putBoolean("recode_video", false)
             if (!sp.contains("remember_download_type")) putBoolean("remember_download_type", false)
             if (!sp.contains("show_count_downloads")) putBoolean("show_count_downloads", true)
@@ -127,7 +135,7 @@ class App : Application() {
             if (!sp.contains("youtube_data_fetching_extractor")) putString("youtube_data_fetching_extractor", "YT_DLP")
             if (!sp.contains("youtube_other_extractor_args")) putString("youtube_other_extractor_args", "")
             if (!sp.contains("ytdlnis_theme")) putString("ytdlnis_theme", "System")
-            putInt("spattube_defaults", 1)
+            putInt("spattube_defaults", 2)
         }
     }
 

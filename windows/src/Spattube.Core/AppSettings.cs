@@ -54,7 +54,7 @@ public class AppSettings
                 File.WriteAllText(temp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
                 File.Move(temp, FilePath, true);
             }
-            finally { File.Delete(temp); }
+            finally { try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
     }
 }

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Spattube.UI.DownloadOptions"
 >
-  <Border Background="#23252B" CornerRadius="16" BorderBrush="#42454D" BorderThickness="1" Padding="14">
+  <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}" CornerRadius="16" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1" Padding="14">
     <StackPanel Spacing="10">
       <Grid ColumnDefinitions="120,*">
         <Border Width="120" Height="68" CornerRadius="4" Background="#33FFFFFF" ClipToBounds="True">

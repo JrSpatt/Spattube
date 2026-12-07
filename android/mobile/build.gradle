@@ -15,9 +15,9 @@ android {
         buildConfigField 'String', 'FLAVOR', '"github"'
         minSdk 29
         targetSdk 36
-        versionName providers.environmentVariable('SPATTUBE_VERSION').getOrElse('2.3.1')
-        versionCode providers.environmentVariable('SPATTUBE_CODE').getOrElse('20301').toInteger()
-        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        versionName providers.environmentVariable('SPATTUBE_VERSION').getOrElse('2.4')
+        versionCode providers.environmentVariable('SPATTUBE_CODE').getOrElse('20400').toInteger()
+        ndk { abiFilters 'arm64-v8a' }
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ksp { arg('room.schemaLocation', "$projectDir/schemas") }
     }

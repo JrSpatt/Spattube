@@ -1,5 +1,29 @@
 # Spattube değişiklikleri
 
+## v2.4
+
+### Android
+
+- Paylaşımda varsayılan hızlı indirme kapatıldı (`quick_download = false`, mevcut kurulumlarda tek seferlik geçişle). Paylaşım menüsünden Spattube seçildiğinde tam uygulamaya geçmeden mevcut uygulamanın üzerinde şeffaf arka planlı Video/Ses · Kalite · Uzantı seçenek penceresi açılır; seçim onaylanınca kuyruğa alınır ve kaynak uygulamada kalınır.
+- 32-bit ARM (`armeabi-v7a`) desteği kaldırılarak yalnız ARM64 (`arm64-v8a`) derlemesine geçildi (APK boyutunda yaklaşık 45 MiB tasarruf).
+- `RuntimeManager` içinde `redirectErrorStream = true` iken boş `stderr` yerine gerçek `yt-dlp` çıktısı korunarak hata bildirimlerindeki `ExecuteException` maskelenmesi giderildi; bildirim özetinde son `ERROR:` satırı önceliklendirilir.
+- `DownloadWorker` içinde negatif `concurrentDownloads` çökmesi (`coerceAtLeast(0)`), `collectLatest` yarış koşulu / çift indirme başlatma ve durum ezilmesi (`activeLaunchIds` + başlatma öncesi toplu durum güncellemesi) ile `.description`/`.txt` uzantı filtresi düzeltildi.
+- Ana ekran başlığındaki “Spat” metnine tema metin rengi verilerek koyu temada görünürlüğü düzeltildi. Hata bildirimindeki vektör simge bitmap’e çevrildi, özet bildirimler kendi kanallarına taşındı ve kuyruk ekranında `stages`/`SharedPreferences` bellek kullanımı düzenlendi.
+
+### Windows
+
+- Kalıcı kuyruk eklendi: aktif, bekleyen, duraklatılmış ve hatalı tekil/liste indirmeleri `%LOCALAPPDATA%\Spattube\queue.json` dosyasına atomik olarak kaydedilir. Uygulama kapatılırken kısmi dosyalar (`.spattube-<id>`) korunur; yeniden açıldığında kuyruk, liste grupları ve duraklatma durumu geri yüklenerek kaldığı yerden devam eder.
+- `DownloadOptions` ve `AppSettings` içindeki kaydetme ve geçici dosya silme işlemleri kilitleme hatalarına karşı korundu.
+- `YtDlpClient` içinde son 12 `stderr` satırı tutularak `aria2`, `403`, `410` ve süresi dolmuş çözümleme kurtarma mekanizmasının ıskalanması önlendi.
+- `ToolManager` içinde `WorksAsync` hata akışı okunur hâle getirildi ve geçici arşiv silmeleri korundu. Kapanışta (`ExitApp`) 5 saniyelik güvenli zaman aşımı eklendi.
+- Seçenek, liste ve yardım panellerindeki sabit koyu arka planlar sistem temasına uyumlu dinamik fırçalara geçirildi; tamamlanan dosya açma hatası satırda gösterilir.
+
+### Tarayıcı uzantısı ve dağıtım
+
+- YouTube üst konum yerleşiminde sabit üst arama çubuğu (`#masthead-container`) çakışması önlendi; `scroll` dinleyicisi yalnızca Shorts’ta çalışacak ve video olmayan sayfalarda gereksiz NativeHost sorgusu atılmayacak şekilde düzenlendi.
+- Uzantı yenileme/güncellemede oluşan mükerrer bağlam menüsü kimliği hatası giderildi.
+- GitHub Actions `release.yml` iş akışı artık tüm `CHANGELOG.md` yerine yalnızca ilgili sürüm etiketinin bölümünü ayıklayıp Release açıklaması olarak yayımlar.
+
 ## v2.3.1
 
 - Windows ana penceresinde kapat düğmesi artık mevcut küçültme tercihinden bağımsız olarak uygulamadan çıkar. Küçült düğmesi çalışmayı sürdürür.

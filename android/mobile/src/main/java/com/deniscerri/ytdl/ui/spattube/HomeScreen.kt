@@ -197,7 +197,7 @@ fun HomeScreen(
             Text(buildAnnotatedString {
                 append("Spat")
                 withStyle(SpanStyle(color = Color(0xFFFF202C))) { append("tube") }
-            }, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            }, color = colors.onBackground, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             SpIconButton(SpattubeIcons.Settings, stringResource(R.string.sp2_settings), onOpenSettings)
         }
         Spacer(Modifier.height(16.dp))

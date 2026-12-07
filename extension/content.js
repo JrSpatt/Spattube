@@ -53,7 +53,7 @@
     row.style.justifyContent = left ? "flex-start" : "flex-end";
     row.classList.toggle("shorts", shorts);
     if (shorts) {
-      row.style.paddingLeft = ""; row.style.paddingRight = "";
+      row.style.paddingLeft = ""; row.style.paddingRight = ""; row.style.marginTop = "";
       if (row.parentNode !== document.body) document.body.append(row);
       const w = row.offsetWidth, h = row.offsetHeight;
       const x = left ? bounds.left : bounds.right - w;
@@ -71,9 +71,15 @@
         player.closest("#primary-inner > #player") || player.closest("#player-container-outer");
       placementAnchor = anchor;
       if (!anchor || player.contains(anchor)) { row.remove(); return; }
-      row.style.left = ""; row.style.top = "";
+      row.style.left = ""; row.style.top = ""; row.style.marginTop = "";
       if (top && anchor.previousElementSibling !== row) anchor.before(row);
       if (!top && anchor.nextElementSibling !== row) anchor.after(row);
+      if (top) {
+        const masthead = document.querySelector("#masthead-container");
+        const mastBottom = masthead ? masthead.getBoundingClientRect().bottom : 0;
+        const rowTop = row.getBoundingClientRect().top;
+        if (mastBottom > 0 && rowTop < mastBottom) row.style.marginTop = Math.ceil(mastBottom - rowTop) + "px";
+      }
       const frame = placementPlayer.getBoundingClientRect();
       const strip = row.getBoundingClientRect();
       row.style.paddingLeft = Math.max(0, frame.left-strip.left)+"px";
@@ -105,12 +111,13 @@
       chrome.runtime.sendMessage({type:"media", url:src}, () => { void chrome.runtime.lastError; });
     }
   }, true);
-  window.addEventListener("focus", () => { placement(); });
+  window.addEventListener("focus", () => { if (currentVideo) placement(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && currentVideo) placement(); });
   window.addEventListener("yt-navigate-finish", sync);
   window.addEventListener("resize", sync);
   document.addEventListener("fullscreenchange", sync);
   document.addEventListener("scroll", () => {
-    if (!scheduled && row.isConnected) {
+    if (!scheduled && row.isConnected && row.classList.contains("shorts")) {
       scheduled = true;
       requestAnimationFrame(() => { scheduled = false; sync(); });
     }

@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Spattube.UI.PlaylistOptions">
-  <Border Padding="16" CornerRadius="14" Background="#23252B">
+  <Border Padding="16" CornerRadius="14" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
     <StackPanel Spacing="8">
       <TextBlock Name="Heading" Text="Oynatma listesi" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
       <StackPanel Name="Editor" Spacing="6" IsEnabled="False">

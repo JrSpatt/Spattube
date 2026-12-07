@@ -35,6 +35,7 @@ import kotlin.random.Random
 
 class NotificationUtil(var context: Context) {
     private val brandIcon by lazy { context.getDrawable(R.drawable.spattube_play)!!.toBitmap() }
+    private val errorIcon by lazy { context.getDrawable(R.drawable.baseline_error_24)?.toBitmap() }
 
     private fun screenIntent(destination: String): PendingIntent = PendingIntent.getActivity(
         context, destination.hashCode(), Intent(context, SpattubeActivity::class.java).putExtra("destination", destination),
@@ -315,7 +316,7 @@ class NotificationUtil(var context: Context) {
             && isNotificationChannelEnabled(DOWNLOAD_FINISHED_CHANNEL_ID)
         ) {
             //make summary notification
-            val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
+            val summaryNotification = getBuilder(DOWNLOAD_FINISHED_CHANNEL_ID)
                 .setSmallIcon(R.drawable.spattube_notification)
                 .setLargeIcon(bitmap)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
@@ -356,12 +357,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle("${res.getString(R.string.failed_download)}: $title")
             .setContentText(error)
             .setSmallIcon(R.drawable.spattube_notification)
-            .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    res,
-                    R.drawable.baseline_error_24
-                )
-            )
+            .setLargeIcon(errorIcon)
             .setGroup(DOWNLOAD_ERRORED_NOTIFICATION_ID.toString())
             .setContentIntent(errorTabPendingIntent)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -378,12 +374,9 @@ class NotificationUtil(var context: Context) {
             && isNotificationChannelEnabled(DOWNLOAD_ERRORED_CHANNEL_ID)
         ) {
             //make summary notification
-            val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
+            val summaryNotification = getBuilder(DOWNLOAD_ERRORED_CHANNEL_ID)
                 .setSmallIcon(R.drawable.spattube_notification)
-                .setLargeIcon(BitmapFactory.decodeResource(
-                    res,
-                    R.drawable.baseline_error_24
-                ))
+                .setLargeIcon(errorIcon)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .setGroup(DOWNLOAD_ERRORED_NOTIFICATION_ID.toString())
                 .setGroupSummary(true)

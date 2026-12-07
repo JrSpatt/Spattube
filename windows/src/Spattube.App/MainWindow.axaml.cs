@@ -147,7 +147,9 @@ public partial class MainWindow : Window
             "Önceden kurduysan güncellemeden sonra uzantının Yenile düğmesine bas." })
             panel.Children.Add(new TextBlock { Text = line, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
         panel.Children.Add(close);
-        OptionsHost.Content = new Border { Background = Avalonia.Media.Brush.Parse("#23252B"), Padding = new Avalonia.Thickness(18),
+        var cardBg = this.TryFindResource("SystemControlBackgroundAltHighBrush", ActualThemeVariant, out var res) && res is Avalonia.Media.IBrush brush
+            ? brush : Avalonia.Media.Brush.Parse("#23252B");
+        OptionsHost.Content = new Border { Background = cardBg, Padding = new Avalonia.Thickness(18),
             CornerRadius = new Avalonia.CornerRadius(14), Child = panel };
         Overlay.IsVisible = true;
         close.Focus();

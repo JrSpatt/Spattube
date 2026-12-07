@@ -7,6 +7,7 @@ namespace Spattube.Core;
 
 public class DownloadItem : ObservableObject
 {
+    public string Id { get; }
     public DownloadRequest Request { get; }
     public CancellationTokenSource Cts { get; } = new();
     internal bool PauseRequested { get; private set; }
@@ -61,8 +62,9 @@ public class DownloadItem : ObservableObject
     private string _error = "";
     private string _filePath = "";
 
-    public DownloadItem(DownloadRequest r, Action<DownloadItem>? retry = null)
+    public DownloadItem(DownloadRequest r, Action<DownloadItem>? retry = null, string? id = null)
     {
+        Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
         Request = r;
         _title = r.Url;
         CancelCommand = new RelayCommand(() => Cts.Cancel());
@@ -104,6 +106,7 @@ public class DownloadItem : ObservableObject
     {
         "İndiriliyor" => $"{Progress:0.#}%  {Speed}  {(string.IsNullOrEmpty(Eta) ? "" : "kalan " + Eta)}".Trim(),
         "Hata" => "Hata: " + Error,
+        "Tamamlandı" when !string.IsNullOrEmpty(Error) => "Açılamadı: " + Error,
         _ => State
     };
 

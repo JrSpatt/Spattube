@@ -74,9 +74,16 @@ fun QueueScreen(downloads: DownloadViewModel) {
     LaunchedEffect(Unit) {
         WorkerEventBus.events.collect { event -> stages[event.downloadItemID] = event.progress to event.output }
     }
+    LaunchedEffect(running) {
+        val activeIds = running.mapTo(HashSet()) { it.id }
+        stages.keys.retainAll(activeIds)
+    }
 
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val showCounts = androidx.preference.PreferenceManager.getDefaultSharedPreferences(androidx.compose.ui.platform.LocalContext.current).getBoolean("show_count_downloads", true)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember(context) { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    val showCounts = remember(prefs) { prefs.getBoolean("show_count_downloads", true) }
+    val hideQueueThumbs = remember(prefs) { prefs.getStringSet("hide_thumbnails", emptySet()).orEmpty().contains("queue") }
     val shownItems = when (filter) {
         0 -> running
         1 -> queued
@@ -110,7 +117,7 @@ fun QueueScreen(downloads: DownloadViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(shownItems, key = { it.id }) { item ->
-                    QueueCard(item, filter, stages[item.id], downloads, scope)
+                    QueueCard(item, filter, stages[item.id], hideQueueThumbs, downloads, scope)
                 }
             }
         }
@@ -122,6 +129,7 @@ private fun QueueCard(
     item: DownloadItem,
     filter: Int,
     stage: Pair<Int, String>?,
+    hideThumbs: Boolean,
     downloads: DownloadViewModel,
     scope: kotlinx.coroutines.CoroutineScope
 ) {
@@ -138,7 +146,7 @@ private fun QueueCard(
 
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(androidx.compose.ui.platform.LocalContext.current).getStringSet("hide_thumbnails", emptySet()).orEmpty().contains("queue")) Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+            if (!hideThumbs) Thumb(item.thumb, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

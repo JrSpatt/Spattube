@@ -181,7 +181,7 @@ public partial class DownloadOptions : UserControl
             early.LastAudio = earlyAudio;
             if (earlyAudio) early.LastAudioExt = earlyExt; else early.LastVideoExt = earlyExt;
             if (ChkSkip.IsChecked == true) early.SkipPopup = true;
-            early.Save();
+            try { early.Save(); } catch { }
             App.Manager.Enqueue(new DownloadRequest(_url, earlyAudio, early.LastHeight, earlyExt, AllowLower: true));
             Dismissed?.Invoke();
             return;
@@ -197,7 +197,7 @@ public partial class DownloadOptions : UserControl
         if (!audio) s.LastHeight = h;
         if (audio) s.LastAudioExt = ext; else s.LastVideoExt = ext;
         if (ChkSkip.IsChecked == true) s.SkipPopup = true;
-        s.Save();
+        try { s.Save(); } catch { }
 
         var item = App.Manager.Enqueue(new DownloadRequest(_url, audio, h, ext));
         item.Title = _info.Title;

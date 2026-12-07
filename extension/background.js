@@ -89,9 +89,13 @@ updateCapture();
 
 chrome.tabs.onRemoved.addListener(id => tabs.delete(id));
 chrome.tabs.onUpdated.addListener((id, change) => { if (change.status === "loading" || change.url) tabs.delete(id); });
-chrome.runtime.onInstalled.addListener(() => chrome.contextMenus.create({
-  id:"spattube", title:"Spattube ile indir", contexts:["page","link","video"],
-}));
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id:"spattube", title:"Spattube ile indir", contexts:["page","link","video"],
+    }, () => { void chrome.runtime.lastError; });
+  });
+});
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const url = http(info.linkUrl) || http(info.srcUrl) || http(info.pageUrl) || http(tab?.url);

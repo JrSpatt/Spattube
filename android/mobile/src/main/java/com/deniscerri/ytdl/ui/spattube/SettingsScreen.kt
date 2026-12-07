@@ -87,7 +87,7 @@ fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: (
         ) {
             androidx.compose.runtime.key(revision) {
             Section(stringResource(R.string.sp2_sec_download)) {
-                SwitchSetting(preferences, "quick_download", true, stringResource(R.string.sp2_set_quick), stringResource(R.string.sp2_set_quick_hint))
+                SwitchSetting(preferences, "quick_download", false, stringResource(R.string.sp2_set_quick), stringResource(R.string.sp2_set_quick_hint))
                 RowDivider()
                 StepperSetting(preferences, "concurrent_downloads", 1, 1, 6, stringResource(R.string.sp2_set_parallel), null)
                 RowDivider()

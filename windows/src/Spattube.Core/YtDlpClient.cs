@@ -10,11 +10,12 @@ public record DownloadRequest(string Url, bool Audio, int Height, string Ext, bo
 public record PlaylistEntry(int Index, string Title, string Url);
 public record VideoInfo(string Title, string? Thumbnail, string? Uploader, double? Duration, List<int> Heights, bool HasAudio);
 
-internal sealed class DownloadWorkspace : IDisposable
+internal sealed class DownloadWorkspace(string? existingId = null) : IDisposable
 {
-    private readonly string id = Guid.NewGuid().ToString("N");
+    private readonly string id = string.IsNullOrWhiteSpace(existingId) ? Guid.NewGuid().ToString("N") : existingId;
     private string? root;
     internal bool PreferNative { get; set; }
+    internal bool PreserveOnDispose { get; set; }
     internal string Target(string target)
     {
         root ??= Path.Combine(target, ".spattube-" + id);
@@ -28,6 +29,7 @@ internal sealed class DownloadWorkspace : IDisposable
     }
     public void Dispose()
     {
+        if (PreserveOnDispose) return;
         try { if (root != null && Directory.Exists(root)) Directory.Delete(root, true); }
         catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
@@ -325,7 +327,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         using var p = Start(args);
         using var cancel = ct.Register(() => Stop(p));
         string? output = null;
-        string error = "";
+        var errors = new List<string>();
         async Task Read(StreamReader stream, bool isError)
         {
             while (await stream.ReadLineAsync() is { } line)
@@ -353,13 +355,22 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
                 }
                 else if (!isError && line.StartsWith("FMT|", StringComparison.Ordinal)) quality?.Invoke(line[4..].Trim());
                 else if (!isError && line.StartsWith("FIL|", StringComparison.Ordinal)) output = JsonSerializer.Deserialize<string>(line[4..]);
-                else if (isError && !string.IsNullOrWhiteSpace(line)) error = line;
+                else if (isError && !string.IsNullOrWhiteSpace(line))
+                {
+                    if (errors.Count >= 12) errors.RemoveAt(0);
+                    errors.Add(line.Trim());
+                }
             }
         }
         await Task.WhenAll(Read(p.StandardOutput, false), Read(p.StandardError, true), p.WaitForExitAsync());
         Diagnostics.Record("download-total", watch.ElapsedMilliseconds, r.Url);
         ct.ThrowIfCancellationRequested();
-        CheckExit(p.ExitCode, error);
+        var errorText = errors.LastOrDefault(l => l.Contains("aria2", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("403", StringComparison.Ordinal) || l.Contains("410", StringComparison.Ordinal)
+            || l.Contains("expired", StringComparison.OrdinalIgnoreCase))
+            ?? errors.LastOrDefault(l => l.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
+            ?? errors.LastOrDefault() ?? "";
+        CheckExit(p.ExitCode, errorText);
         if (output is null || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(output)), dir, StringComparison.OrdinalIgnoreCase)
             || !Path.GetExtension(output).Equals("." + r.Ext, StringComparison.OrdinalIgnoreCase)
             || !File.Exists(output) || new FileInfo(output).Length == 0)

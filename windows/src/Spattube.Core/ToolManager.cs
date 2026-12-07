@@ -135,7 +135,9 @@ public class ToolManager
             try
             {
                 var output = process.StandardOutput.ReadToEndAsync(limit.Token);
+                var errOutput = process.StandardError.ReadToEndAsync(limit.Token);
                 await process.WaitForExitAsync(limit.Token);
+                await errOutput;
                 return process.ExitCode == 0 && (await output).Trim().Length > 0;
             }
             finally { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } }
@@ -207,7 +209,7 @@ public class ToolManager
             if (new FileInfo(temp).Length == 0) throw new InvalidDataException("İndirilen araç dosyası boş.");
             File.Move(temp, target, true);
         }
-        finally { File.Delete(temp); }
+        finally { try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 
     private async Task InstallZipAsync(string url, string[] names, CancellationToken ct)
@@ -230,9 +232,9 @@ public class ToolManager
                         await input.CopyToAsync(output, ct);
                     File.Move(temp, target, true);
                 }
-                finally { File.Delete(temp); }
+                finally { try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             }
         }
-        finally { File.Delete(archive); }
+        finally { try { if (File.Exists(archive)) File.Delete(archive); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 }

@@ -32,6 +32,7 @@ public partial class App : Application
             Tools = new ToolManager();
             Yt = new YtDlpClient(Tools, Settings);
             Manager = new DownloadManager(Yt, Settings);
+            Manager.Restore();
 
             Main = new MainWindow();
             if (Program.InitialUrl == null) d.MainWindow = Main; // uzantıdan açıldıysa ana pencere gizli kalsın
@@ -116,7 +117,7 @@ public partial class App : Application
         if (Exiting) return;
         Exiting = true;
         Lifetime.Cancel();
-        try { await Task.WhenAll(Manager.StopAsync(), _maintenance); }
+        try { await Task.WhenAny(Task.WhenAll(Manager.StopAsync(), _maintenance), Task.Delay(TimeSpan.FromSeconds(5))); }
         finally { _life?.Shutdown(); }
     }
 }

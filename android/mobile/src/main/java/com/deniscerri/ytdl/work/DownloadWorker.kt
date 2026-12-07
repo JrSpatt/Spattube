@@ -160,29 +160,37 @@ class DownloadWorker(
                 return@collectLatest
             }
 
-            var concurrentDownloads = sharedPreferences.getInt("concurrent_downloads", 1) - running.size
+            val busy = running.toSet() + activeLaunchIds
+            var concurrentDownloads = (sharedPreferences.getInt("concurrent_downloads", 1) - busy.size).coerceAtLeast(0)
             if (hasDownloadDelay) {
-                concurrentDownloads = 1 - running.size
+                concurrentDownloads = (1 - busy.size).coerceAtLeast(0)
             }
 
-            val eligibleDownloads = if (priorityItemIDs.isNotEmpty()) {
+            val eligibleDownloads = if (concurrentDownloads == 0) {
+                emptyList()
+            } else if (priorityItemIDs.isNotEmpty()) {
                 val tmp = priorityItemIDs.take(concurrentDownloads)
-                items.filter { it.id !in running && tmp.contains(it.id) }
-            }else{
-                items.take(concurrentDownloads).filter {  it.id !in running }
+                items.filter { it.id !in busy && tmp.contains(it.id) }
+            } else {
+                items.filter { it.id !in busy }.take(concurrentDownloads)
             }
 
-            eligibleDownloads.forEach{downloadItem ->
-                priorityItemIDs.remove(downloadItem.id)
+            val launched = eligibleDownloads.filter { activeLaunchIds.add(it.id) }
+            if (launched.isNotEmpty()) {
+                launched.forEach {
+                    it.status = DownloadRepository.Status.Active.toString()
+                    priorityItemIDs.remove(it.id)
+                }
+                dao.updateMultiple(launched)
+            }
 
+            launched.forEach { downloadItem ->
                 val notification = notificationUtil.createDownloadServiceNotification(openDownloadQueue, downloadItem.title.ifEmpty { downloadItem.url })
                 notificationUtil.notify(downloadItem.id.toInt(), notification)
 
                 workerScope.launch {
                     val processDownloadBlock : suspend () -> Unit = {
-
-                        downloadItem.status = DownloadRepository.Status.Active.toString()
-                        dao.update(downloadItem)
+                        try {
 
                         if (hasDownloadDelay) {
                             val delaySec = if (minDelay >= maxDelay) minDelay else Random.Default.nextFloat() * (maxDelay - minDelay) + minDelay
@@ -378,7 +386,7 @@ class DownloadWorker(
                                                 )
                                             )
                                         }
-                                    }.filter { p -> !p.matches("\\.(description)|(txt)\$".toRegex()) }
+                                    }.filter { p -> !p.endsWith(".description", ignoreCase = true) && !p.endsWith(".txt", ignoreCase = true) }
                                         .toMutableList()
 
                                     if (otherPaths.isNotEmpty()) {
@@ -408,7 +416,7 @@ class DownloadWorker(
                                 }
                                 finalPaths = finalPaths.filter { path ->
                                     !nonMediaExtensions.any {
-                                        path.endsWith(it)
+                                        path.endsWith(".$it", ignoreCase = true)
                                     }
                                 }.distinct().toMutableList()
                                 finalPaths.sortBy { p -> File(p).lastModified() }
@@ -511,7 +519,8 @@ class DownloadWorker(
                                 FileUtil.deleteFile("${cachePath}/${infoJsonName}.info.json")
                             }
 
-                            val detail = it.localizedMessage?.lineSequence()?.lastOrNull { line -> line.isNotBlank() }
+                            val lines = it.localizedMessage?.lineSequence()?.map { line -> line.trim() }?.filter { line -> line.isNotBlank() }?.toList().orEmpty()
+                            val detail = (lines.lastOrNull { line -> line.startsWith("ERROR:", ignoreCase = true) } ?: lines.lastOrNull())
                                 ?.take(480) ?: it.javaClass.simpleName
                             val summary = "$failureStage · $detail"
                             if (logDownloads) {
@@ -545,6 +554,9 @@ class DownloadWorker(
                                 )
                             )
                         }
+                        } finally {
+                            activeLaunchIds.remove(downloadItem.id)
+                        }
                     }
 
                     if (hasDownloadDelay) {
@@ -557,14 +569,6 @@ class DownloadWorker(
                 }
 
             }
-
-            if (eligibleDownloads.isNotEmpty()){
-                eligibleDownloads.forEach {
-                    it.status = DownloadRepository.Status.Active.toString()
-                    priorityItemIDs.remove(it.id)
-                }
-                dao.updateMultiple(eligibleDownloads)
-            }
         }
 
         return Result.success()
@@ -574,6 +578,7 @@ class DownloadWorker(
 
     companion object {
         val runningYTDLInstances: MutableList<Long> = mutableListOf()
+        private val activeLaunchIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
         const val TAG = "DownloadWorker"
         private val downloadLock = Mutex()
     }

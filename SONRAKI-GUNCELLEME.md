@@ -179,3 +179,67 @@ Durum: Altı fazın kaynak ve belge çalışmaları tamamlandı. Kaynak ZIP tesl
 
 - README iki dilde güncellendi. v2.3 toplu changelog, dosya listesi ve kalan kontroller yazıldı. Android varsayılan sürümü 2.3 / 20300, uzantı sürümü 2.3 ve deploy.cmd varsayılan etiketi v2.3 olarak ayarlandı.
 - Yayın betiği çalıştırılmadı. ZIP ve içindeki manifest yalnız açık teslim onayından sonra üretilecek. Eski v2.2 manifestinin silme listesi yeni sürüme taşınmayacak.
+
+
+## v2.4 faz planı
+
+- **Faz 1:** Android kritik hata düzeltmeleri, bildirim simgesi/kanalları, başlık rengi, yalnızca ARM64, paylaşımda şeffaf seçenek penceresi.
+- **Faz 2:** Windows hata düzeltmeleri (`DownloadOptions`, `AppSettings`, `YtDlpClient`, `ToolManager`, `App.ExitApp`, açık tema yardım penceresi).
+- **Faz 3:** Windows kalıcı kuyruk ve uygulama yeniden açıldığında yarım indirmelerin geri yüklenmesi.
+- **Faz 4:** Tarayıcı uzantısı yerleşim düzeltmesi (`content.js`, `content.css`, `background.js`) ve güncel yerleşim testleri.
+- **Faz 5:** GitHub Release notu ayıklama (`.github/workflows/release.yml`), ölü `android/app/` temizliği ve `ROADMAP.md`/`CONTEXT.md` güncellemesi.
+- **Faz 6:** v2.4 sürüm, belgeler ve teslim hazırlığı (ayrı teslim onayıyla ZIP).
+
+### v2.4 · Faz 1 — Android hata düzeltmeleri, ARM64 ve paylaşım penceresi
+
+- **Yapılanlar:**
+  - `DownloadWorker.kt`: `concurrentDownloads` negatif değer koruması (`coerceAtLeast(0)`), `activeLaunchIds` ve başlatma öncesi `dao.updateMultiple(launched)` ile `collectLatest` çift indirme / durum ezilmesi yarış koşulu giderildi, `.description`/`.txt` ve noktalı uzantı filtreleri düzeltildi, bildirim özetinde son `ERROR:` satırı önceliklendirildi.
+  - `RuntimeManager.kt`: `redirectErrorStream = true` iken boş `err` yerine `err.ifBlank { out }` fırlatılarak gerçek `yt-dlp` hata metninin korunması sağlandı.
+  - `NotificationUtil.kt`: Hata bildirimindeki vektör `baseline_error_24` için `errorIcon` (`getDrawable()?.toBitmap()`) eklendi; tamamlanma ve hata özet bildirimleri kendi kanallarına taşındı.
+  - `HomeScreen.kt`: Başlıktaki `"Spat"` metnine `color = colors.onBackground` verilerek koyu temada görünürlüğü düzeltildi.
+  - `QueueScreen.kt`: `stages` haritasında biten işlerin temizlenmesi ve `SharedPreferences` okumasının `remember` içine alınması sağlandı.
+  - `ShareActivity.kt`, `App.kt`, `SettingsScreen.kt`: `quick_download` varsayılanı `false` yapıldı (mevcut kurulumlar için tek seferlik `spattube_defaults = 2` geçişiyle); `ShareActivity` tam uygulamaya geçmeden mevcut uygulamanın üzerinde şeffaf arka planlı `DownloadOptionsDialog` açıp seçilen kalite/biçimle kuyruğa alarak kapanır.
+  - `android/mobile/build.gradle`: 32-bit `armeabi-v7a` kaldırıldı, yalnız `arm64-v8a` bırakıldı.
+- **Değişen dosyalar:** `android/mobile/build.gradle`, `App.kt`, `core/RuntimeManager.kt`, `work/DownloadWorker.kt`, `util/NotificationUtil.kt`, `ui/spattube/HomeScreen.kt`, `ui/spattube/QueueScreen.kt`, `ui/spattube/SettingsScreen.kt`, `receiver/ShareActivity.kt`.
+- **Kontrol:** Tüm değiştirilen Kotlin ve Gradle dosyalarında sözdizimi/parantez dengesi, ABI filtresi ve simge/tercih başvuruları kaynak üzerinde doğrulandı. Yerel derleme yapılmadı.
+- **Cihazda doğrulama bekleyenler:** Gerçek cihazda paylaşımdan şeffaf seçenek penceresinin açılması ve kaynak uygulamada kalma, koyu/açık temada Spattube başlığı, hata bildiriminde gerçek `yt-dlp` satırı ve büyük hata simgesi, ARM64-only APK boyut ve kurulum kontrolü.
+
+
+### v2.4 · Faz 2 — Windows hata düzeltmeleri
+
+- **Yapılanlar:**
+  - `AppSettings.cs` ve `DownloadOptions.axaml.cs`: `Save()` çağrıları `try/catch` ile sarıldı, `finally` içindeki geçici dosya silme kilitleme hatalarına karşı korundu.
+  - `YtDlpClient.cs`: `DownloadFileAsync` içinde yalnızca son satır yerine son 12 `stderr` satırı tutularak `aria2`, `403`, `410`, `expired` ve `ERROR:` satırlarının otomatik yeniden deneme mekanizmasını kaçırması önlendi.
+  - `ToolManager.cs`: `WorksAsync` içinde `StandardError` akışı okundu; `DownloadAsync` ve `InstallZipAsync` içindeki `finally` silmeleri `try/catch` ile korundu.
+  - `App.axaml.cs`: `ExitApp()` içinde kapatma beklemesine 5 saniyelik üst sınır eklendi.
+  - `MainWindow.axaml.cs`, `DownloadOptions.axaml`, `PlaylistOptions.axaml`: Sabit koyu `#23252B` kart arka planları dinamik tema fırçalarına (`SystemControlBackgroundAltHighBrush`) geçirildi.
+  - `DownloadItem.cs`: Tamamlanan dosyayı açarken oluşan hata mesajının `StatusText` içinde görünmesi sağlandı.
+- **Değişen dosyalar:** `windows/src/Spattube.Core/` içinde `AppSettings.cs`, `YtDlpClient.cs`, `ToolManager.cs`, `DownloadItem.cs`; `windows/src/Spattube.App/` içinde `App.axaml.cs`, `DownloadOptions.axaml`, `DownloadOptions.axaml.cs`, `PlaylistOptions.axaml`, `MainWindow.axaml.cs`.
+- **Kontrol:** Değişen 3 AXAML dosyası XML olarak ayrıştırıldı, 7 C# dosyasında parantez dengesi ve kaynak eşleşmeleri doğrulandı. Yerel derleme yapılmadı.
+- **Windows'ta doğrulama bekleyenler:** Açık ve koyu Windows temasında seçenek/yardım panelleri, `X` ile kapatmada aktif indirme varken 5 saniye içinde temiz çıkış, `aria2` veya süresi dolmuş çözümleme hatasında otomatik kurtarma.
+
+
+### v2.4 · Faz 3 — Windows kalıcı kuyruk ve yarım indirmeleri geri yükleme
+
+- **Yapılanlar:**
+  - `DownloadItem.cs` ve `YtDlpClient.cs`: Her indirme öğesine kalıcı `Id` eklendi; `DownloadWorkspace` bu kimliği kullanarak `.spattube-<id>` geçici klasörünü oturumlar arasında eşleştirir. Uygulama kapanışında (`PreserveOnDispose = true`) kısmi `.part`/`.aria2` dosyaları silinmez; normal tamamlanma ve kullanıcı iptalinde temizlenir.
+  - `DownloadGroup.cs`: Liste başlığı (`Title`), duraklatma/iptal değişim olayı (`Changed`) ve geri yükleme için `SetPausedForRestore()` eklendi.
+  - `DownloadManager.cs`: Aktif, bekleyen, duraklatılmış ve hatalı tekil/liste işleri `%LOCALAPPDATA%\Spattube\queue.json` dosyasına atomik olarak kaydedilir (`SaveQueueCore`). Kapanışta (`StopAsync`) iptal edilmeden önce mevcut kuyruk durumu saklanır. Başlangıçta (`Restore`) kaydedilen kuyruk, liste grupları, duraklatma durumu ve aynı geçici klasör kimlikleriyle geri yüklenir; `yt-dlp --continue` ve `aria2c --continue=true` yarım dosyalardan kaldığı yerden devam eder.
+  - `App.axaml.cs`: Başlangıçta `Manager.Restore()` çağrısı eklendi.
+- **Değişen dosyalar:** `windows/src/Spattube.Core/` içinde `DownloadManager.cs`, `DownloadItem.cs`, `DownloadGroup.cs`, `YtDlpClient.cs`; `windows/src/Spattube.App/App.axaml.cs`.
+- **Kontrol:** Değişen 5 C# dosyasında parantez dengesi, yeni üye bağlantıları ve kapanış/geri yükleme akışları kaynakta doğrulandı. Yerel derleme yapılmadı.
+- **Windows'ta doğrulama bekleyenler:** Aktif tekil ve oynatma listesi indirmesi varken `X` ile kapatıp tekrar açma, yarım dosyadan devam etme (`aria2c` açık ve kapalı), duraklatılmış listenin açılışta duraklatılmış kalması, hatalı öğenin açılışta **Tekrar dene** ile görünmesi.
+
+
+### v2.4 · Faz 4 — Tarayıcı uzantısı yerleşim ve kararlılık düzeltmeleri
+
+- **Yapılanlar:** `extension/content.js` içinde üst konumlarda `#masthead-container` üst çubuk boşluğu hesaplandı; `window.focus` ve `visibilitychange` yalnızca video sayfasındayken `NativeHost` sorgular; `scroll` dinleyicisi yalnızca Shorts’ta çalışır. `extension/content.css` içine `position: relative; z-index: 10` eklendi. `extension/background.js` içinde `onInstalled` mükerrer bağlam menüsü hatası `removeAll` ile giderildi.
+- **Kontrol:** `node --check` tüm uzantı betiklerinde, `check-extension.cjs` ve `check-extension-placement.cjs` testleri geçti.
+
+### v2.4 · Faz 5 — GitHub Release notları ve belge senkronizasyonu
+
+- **Yapılanlar:** `.github/workflows/release.yml` içine `CHANGELOG.md` dosyasından yalnızca `## $RELEASE_TAG` bölümünü `release-notes.md` dosyasına ayıklayan adım eklendi ve `body_path: release-notes.md` yapıldı. `ROADMAP.md` v2.4 durumuna güncellendi. `deploy.ps1` sözleşmesi yalnızca `android/mobile/src/main/(java|res)/` altındaki silmelere izin verdiği için kullanılmayan `android/app/` klasörü güvenli deploy uyumluluğu adına korundu.
+
+### v2.4 · Faz 6 — v2.4 sürüm ve teslim hazırlığı
+
+- **Yapılanlar:** Sürümler `2.4` / `20400` / `v2.4` olarak güncellendi. `CHANGELOG.md`, `README.md`, `DOSYA-DEGISIKLIKLERI-v2.4.md`, `V2.4-TESLIM.md` ve güncel SHA-256 `source-manifest.json` hazırlandı.
