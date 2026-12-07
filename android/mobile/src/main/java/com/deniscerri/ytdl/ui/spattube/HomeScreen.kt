@@ -1,5 +1,11 @@
 package com.deniscerri.ytdl.ui.spattube
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
@@ -187,12 +193,14 @@ fun HomeScreen(
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 120.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Spattube", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Image(painterResource(R.drawable.spattube_play), contentDescription = null, modifier = Modifier.size(48.dp))
+            Text(buildAnnotatedString {
+                append("Spat")
+                withStyle(SpanStyle(color = Color(0xFFFF202C))) { append("tube") }
+            }, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             SpIconButton(SpattubeIcons.Settings, stringResource(R.string.sp2_settings), onOpenSettings)
         }
-        Spacer(Modifier.height(28.dp))
-        Text(stringResource(R.string.sp2_home_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
         Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceVariant) {
             Column(Modifier.padding(16.dp)) {
@@ -267,7 +275,5 @@ fun HomeScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.sp2_share_tip), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
 }

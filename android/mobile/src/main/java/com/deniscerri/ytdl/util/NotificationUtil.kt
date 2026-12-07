@@ -24,17 +24,18 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavDeepLinkBuilder
 import com.deniscerri.ytdl.ui.spattube.SpattubeActivity
 import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.receiver.CancelDownloadNotificationReceiver
 import com.deniscerri.ytdl.receiver.CancelWorkReceiver
 import com.deniscerri.ytdl.receiver.PauseDownloadNotificationReceiver
 import com.deniscerri.ytdl.receiver.ResumeActivity
-import com.deniscerri.ytdl.util.Extensions.toBitmap
+import androidx.core.graphics.drawable.toBitmap
 import java.io.File
 import kotlin.random.Random
 
 
 class NotificationUtil(var context: Context) {
+    private val brandIcon by lazy { context.getDrawable(R.drawable.spattube_play)!!.toBitmap() }
+
     private fun screenIntent(destination: String): PendingIntent = PendingIntent.getActivity(
         context, destination.hashCode(), Intent(context, SpattubeActivity::class.java).putExtra("destination", destination),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -120,7 +121,7 @@ class NotificationUtil(var context: Context) {
         return notificationBuilder
             .setContentTitle(resources.getString(R.string.downloading))
             .setOngoing(true)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -143,12 +144,9 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.observe_sources))
             .setContentText(title)
             .setOngoing(true)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -168,7 +166,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(title)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -192,12 +190,9 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(title)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -222,7 +217,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.updating_download_data))
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -239,32 +234,17 @@ class NotificationUtil(var context: Context) {
     fun createDownloadFinished(
         id: Long,
         title: String?,
-        downloadType: DownloadType,
         filepath: List<String>?,
         res: Resources
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_FINISHED_CHANNEL_ID)
 
-        val iconType = when(downloadType){
-            DownloadType.audio -> {
-                R.drawable.ic_music
-            }
-            DownloadType.video -> {
-                R.drawable.ic_video
-            }
-            DownloadType.command -> {
-                R.drawable.ic_terminal
-            }
-
-            else -> R.drawable.ic_launcher_foreground_large
-        }
-
         val contentText = StringBuilder("$title")
 
-        val bitmap = iconType.toBitmap(context)
+        val bitmap = brandIcon
         notificationBuilder
             .setContentTitle("${res.getString(R.string.downloaded)} $title")
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(bitmap)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
             .setContentText(title)
@@ -336,7 +316,7 @@ class NotificationUtil(var context: Context) {
         ) {
             //make summary notification
             val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+                .setSmallIcon(R.drawable.spattube_notification)
                 .setLargeIcon(bitmap)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
@@ -356,40 +336,26 @@ class NotificationUtil(var context: Context) {
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_ERRORED_CHANNEL_ID)
 
-        val bundle = Bundle()
-        if (logID != null){
-            bundle.putLong("logID", logID)
+        fun action(kind: String): PendingIntent {
+            val intent = Intent(context, SpattubeActivity::class.java).apply {
+                this.action = "com.spatt.spattube.failure.$kind.$id"
+                putExtra("destination", "Queue")
+                putExtra("failureKind", kind)
+                putExtra("failureId", id)
+                putExtra("failureLog", logID ?: 0L)
+                putExtra("failureSummary", error.orEmpty().take(800))
+            }
+            return PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-
-        val errorPendingIntent = screenIntent("Queue")
-
-        val intent = Intent(context, SpattubeActivity::class.java)
-        intent.setAction(Intent.ACTION_VIEW)
-        intent.putExtra("destination", "Queue")
-        intent.putExtra("tab", "error")
-        val errorTabPendingIntent = PendingIntent.getActivity(
-            context,
-            Random.nextInt(),
-            intent,
-            PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val intent2 = Intent(context, SpattubeActivity::class.java)
-        intent2.setAction(Intent.ACTION_VIEW)
-        intent2.putExtra("reconfigure", id)
-        intent2.putExtra("tab", "error")
-        intent2.putExtra("destination", "Queue")
-        val reconfigurePendingItent = PendingIntent.getActivity(
-            context,
-            Random.nextInt(),
-            intent2,
-            PendingIntent.FLAG_IMMUTABLE
-        )
+        val errorPendingIntent = action("details")
+        val errorTabPendingIntent = errorPendingIntent
+        val reconfigurePendingItent = action("configure")
 
         notificationBuilder
             .setContentTitle("${res.getString(R.string.failed_download)}: $title")
             .setContentText(error)
-            .setSmallIcon(R.drawable.baseline_error_24)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     res,
@@ -399,13 +365,11 @@ class NotificationUtil(var context: Context) {
             .setGroup(DOWNLOAD_ERRORED_NOTIFICATION_ID.toString())
             .setContentIntent(errorTabPendingIntent)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .clearActions()
 
         notificationBuilder.addAction(0, res.getString(R.string.configure_download), reconfigurePendingItent)
-        if (logID != null){
-            notificationBuilder.addAction(0, res.getString(R.string.logs), errorPendingIntent)
-        }
+        notificationBuilder.addAction(0, res.getString(R.string.logs), errorPendingIntent)
         notificationManager.notify(DOWNLOAD_ERRORED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
 
         if (
@@ -415,7 +379,7 @@ class NotificationUtil(var context: Context) {
         ) {
             //make summary notification
             val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
-                .setSmallIcon(R.drawable.baseline_error_24)
+                .setSmallIcon(R.drawable.spattube_notification)
                 .setLargeIcon(BitmapFactory.decodeResource(
                     res,
                     R.drawable.baseline_error_24
@@ -535,7 +499,7 @@ class NotificationUtil(var context: Context) {
                 ).build()
 
                 val builder = Notification.Builder(context, channel)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+                    .setSmallIcon(R.drawable.spattube_notification)
                     .setContentTitle("$progress%")
                     .setContentText(title)
                     .setSubText(contentText)
@@ -617,12 +581,9 @@ class NotificationUtil(var context: Context) {
         return notificationBuilder
             .setContentTitle(resources.getString(R.string.cleanup_leftover_downloads))
             .setCategory(Notification.CATEGORY_EVENT)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentText("")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -639,7 +600,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.move_temporary_files))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -676,7 +637,7 @@ class NotificationUtil(var context: Context) {
         notificationBuilder.setContentTitle("Updating YT-DLP...")
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_EVENT)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -696,7 +657,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.update_formats_background))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -753,12 +714,9 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.updating_download_data))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_MESSAGE)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentText("")
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -815,12 +773,9 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.finished_download_notification_channel_name))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentIntent(openMultipleDownloads)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -839,12 +794,9 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.all_queries_finished))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentIntent(openMultipleDownloads)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -862,12 +814,9 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.version_ready_to_download, version))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentIntent(intent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -885,12 +834,9 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.package_version_ready_to_download, packageName, version))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(R.drawable.spattube_notification)
             .setLargeIcon(
-                BitmapFactory.decodeResource(
-                    resources,
-                    R.drawable.ic_launcher_foreground_large
-                )
+                brandIcon
             )
             .setContentIntent(intent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

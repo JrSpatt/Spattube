@@ -77,3 +77,105 @@ Başlangıç noktaları: `windows/src/Spattube.App/DownloadOptions.axaml.cs`, `w
 4. **Kısa teslim özeti.** Hangi dosyaları değiştirdiğini, kaynakta hangi sorunu düzelttiğini, açık kalan konuları ve daha sonra kullanıcının doğrulayacağı maddeleri belirt. Web ortamı ZIP oluşturamıyorsa bunu açıkça yaz. Bu durumda değişen dosyaların tamamını veya doğrudan uygulanabilir tek bir birleşik diff’i, değişen deploy betiklerini ve changelog’u ver.
 
 Önce kaynakta mevcut çözümleri ve tekrarları tespit et. Ardından değişiklikleri uygula ve teslim et. Ayrı bir GitHub erişimi, video eki veya cihaz ölçümü bekleme.
+
+
+## v2.2 sonrası — YouTube indirme düğmesinin konumu
+
+- Bekliyor. Bazı YouTube videolarında Spattube ile indir düğmesi oynatıcının sağ üstünde kalıyor. Paylaşılan iki örnekte kare albüm kapağı ve sağda Mix listesi veya öneriler görülüyor.
+- Beklenen davranış: Düğme oynatıcı alanının dışında erişilebilir kalmalı. Mix içinde sonraki videoya geçişte, panel açılıp kapanınca ve pencere boyutu değişince görüntü veya oynatma kontrolleriyle çakışmadığı doğrulanmalı.
+
+
+## v2.2 sonrası kullanıcı geri bildirimi — 7 Aralık 2026
+
+### Windows oynatma listeleri — yüksek öncelik
+
+- Durum alanı hem küçük pencerede hem tam ekranda iç içe geçiyor. Her liste açılır/kapanır grup olarak gösterilsin. Kapalı başlıkta liste adı ve tamamlanan/toplam sayısı, açıldığında her video için ayrı satırda sıra, başlık, kalite, ilerleme, hız ve kalan süre görünsün. Uzun ad, hata mesajı ve eşzamanlı indirmeler diğer satırları veya düğmeleri örtmemeli.
+- Liste düzeyinde tümünü durdurma ve tümünü iptal etme denetimleri eklensin. Sıradaki öğeler de bu işlemlere uysun, tamamlanan dosyalar korunsun.
+- Tekil indirmeler için altta açılır “Tamamlandı” ve “İndirilemedi” bölümleri olsun. İptal edilen ve başarısız tekil işler ikinci bölümde yer alsın. Liste öğeleri bu bölümlerde tekrar görünmesin.
+- Biten oynatma listesi kendi açılır grubu olarak kalsın. Yeni eklenen veya en son biten liste en üstte görünsün. Sıralama eklenme ve bitiş zamanına göre güncellensin.
+
+### Android
+
+- Ana ekrandaki ipucu ile “Video adını yaz veya…” diye başlayan açıklama satırı kaldırılsın. Sol üstte önce Spattube logosu, ardından marka adı yer alsın. Adın “tube” kısmı kırmızı olsun. Ayarlar düğmesi dişli simgesi kullansın.
+- Kullanıcı, indirilen videonun bildiriminde YTDLnis logosunu bildiriyor. İndirme ve tamamlanma bildirimlerinin simgeleri kontrol edilsin ve Spattube kimliği kullanılsın.
+- Önceki sürümde de görülen indirme hatası bazen yeniden denemede kayboluyor. Örnek bildirim “Dosya indirilemedi: Sapphire kimdir? #sapphire #pc #pcbuild”. Ekran görüntüsü hatanın aşamasını göstermiyor. İlk deneme ve başarılı tekrarın günlükleri karşılaştırılarak aktarım, son işlem ve dosyayı hedefe kaydetme aşamaları ayırt edilsin.
+- Hata bildirimindeki “İndirmeyi ayarla” ve “Günlükler” düğmeleri kullanıcıda çalışmıyor. İlki ilgili indirme seçeneklerini, ikincisi aynı işin hata kaydını açmalı. Kayıt yoksa kullanıcıya açıklama gösterilmeli.
+
+### Tarayıcı uzantısı
+
+- YouTube’daki düğmenin görünen metni yalnızca “İndir” olsun. Daha önce kaydedilen, düğmenin oynatıcı üzerinde kalması sorunu da açık.
+
+
+### Windows oynatma listesini duraklatma ve sürdürme — onaylandı, uygulama bekliyor
+
+- Liste başlığında tek düğme durumuna göre **Tümünü duraklat** veya **Devam et** gösterir. **Tümünü iptal et** ayrı kalır.
+- Duraklatıldığında sıradaki videolar başlamaz. Aktif aktarımların kısmi dosyaları, seçilen biçimi ve hedef yolu korunur. Başlamış ses/video birleştirme işlemi tamamlanabilir.
+- Devam edildiğinde tamamlanan öğeler atlanır. Kaynak destekliyorsa yarım video kaldığı yerden sürer. Desteklemiyorsa yalnızca ilgili video baştan indirilir.
+- Hem yerleşik yt-dlp indiricisiyle hem aria2c ile paralel aktarımlarda duraklatma, sürdürme ve ayrı iptal davranışı doğrulanacak.
+
+## v2.3 faz planı
+
+Durum: Altı fazın kaynak ve belge çalışmaları tamamlandı. Kaynak ZIP teslimi onaylandı. Derleme ve yayın kullanıcıya ait. v2.2 sonrası geri bildirim maddelerinin ayrıntıları yukarıda korunuyor.
+
+| Faz | Kapsam | Tamamlanma ölçütü |
+| --- | --- | --- |
+| 1 | Windows oynatma listesi ve geçmiş düzeni (yüksek öncelik) | Dar ve geniş pencerede okunabilir açılır liste, ayrı video satırları, zaman sırası. Tekil işler Tamamlandı ve İndirilemedi altında gruplanır. Liste öğeleri burada tekrarlanmaz. |
+| 2 | Windows toplu duraklatma, devam ve iptal | Duraklatılan listeden yeni iş başlamaz. Kısmi dosyalar korunur, tamamlananlar atlanır. Devam desteklenmiyorsa yalnız ilgili video baştan iner. Birleştirme bitebilir. yt-dlp ve aria2c yolları ayrı kontrol edilir. |
+| 3 | Android indirme hatası ve bildirim işlemleri | Hatanın oluştuğu aşama ayırt edilir. Kanıtlanan neden düzeltilir. İndirmeyi ayarla ve Günlükler doğru işe bağlanır. Cihazda tekrar üretilemeyen hata açık kaydedilir. |
+| 4 | Android ana ekranı ve bildirim simgeleri | İpucu ve açıklama satırı kaldırılır. Başlıkta logo ve kırmızı tube, ayarlarda dişli, bildirimlerde Spattube simgesi kullanılır. |
+| 5 | Tarayıcı uzantısında İndir düğmesi | Etiket yalnızca İndir olur. Oynatıcının dışında kalması, Mix geçişleri ve pencere boyutu değişimleri kontrol edilir. |
+| 6 | v2.3 kaynak ve teslim belgeleri | Faz kayıtlarından toplu changelog, dosya listesi, yapılanlar ve bekleyenler hazırlanır. Türkçe ve İngilizce README, sürüm bilgileri ve deploy betiği denetlenir. ZIP teslimi ayrıca onay bekler. |
+
+### Faz onayı ve değişiklik kaydı
+
+- Her faz yalnız kullanıcının açık başlatma onayıyla başlar. Faz bittiğinde değişen dosyalar, yapılanlar, kontrol sonuçları ve açık kalan işler aşağıya faz numarasıyla eklenir.
+- Her ara faz sonunda “Faz X tamamlandı. Sıradaki faz için onay bekleniyor.” denir ve çalışma durur. Son fazda teslim onayı beklenir.
+- Kaynak ZIP’i yalnız ayrıca açık teslim izni geldiğinde hazırlanır ve paylaşılır. Yerel derleme yapılmaz. Actions derlemesini kullanıcı başlatır. Faz veya teslim onayı push, tag ya da deploy izni değildir.
+- Instagram desteği bir öneri olarak görüşüldü. v2.3 için onaylanan işlere dahil edilmedi.
+
+### Gerçekleşen faz değişiklikleri
+
+### Faz 1 — Windows oynatma listesi ve geçmiş
+
+- Liste başlığındaki çok satırlı canlı durum ve ikinci ilerleme çubuğu kaldırıldı. Başlık liste adını ve tamamlanan/toplam sayısını gösterir. Açılan içerikte her öğe numarası, başlığı, kalitesi ve kendi ilerleme bilgisiyle görünür.
+- Tekil biten, hatalı ve iptal edilen işler ayrı açılır geçmiş bölümlerine taşınır. Başarısız tekil iş tekrar denenirse aktif listeye döner. Liste öğeleri kendi gruplarında kalır. Yeni liste ilk öğesi eklenince, biten liste son öğesi sonuçlanınca üste alınır.
+- Değişen kaynaklar: windows/src/Spattube.App içinde MainWindow.axaml, MainWindow.axaml.cs ve PlaylistOptions.axaml.cs. windows/src/Spattube.Core içinde DownloadGroup.cs, DownloadItem.cs ve DownloadManager.cs.
+- Kontrol: AXAML XML olarak ayrıştırıldı. Üç listenin adları ve bağlantıları, eski durum alanının kaldırılması ve öğe durumu geçişleri kaynakta kontrol edildi. Derleme yapılmadı. Dar ve tam ekranda gerçek yerleşim, paralel indirme ve yeniden deneme davranışı Windows üzerinde doğrulanmayı bekliyor.
+
+### Faz 2 — Windows liste denetimleri
+
+- Liste başlığına Tümünü duraklat / Devam et ve ayrı Tümünü iptal et eklendi. Bekleyen öğeler duraklatıldığında başlamaz. Çalışan aktarım boşalttığı eşzamanlı indirme hakkını başka işlere bırakır. Devam ederken aynı işin önceki girişimi bitmeden ikinci işlem başlatılmaz.
+- Kısmi dosyalar aynı kuyruk oturumunda öğeye özel geçici klasörde kalır. Yerleşik yt-dlp ve aria2c için devam seçenekleri açıkça verilir. Tamamlanan videolar tekrar sıraya alınmaz. Bildirilen birleştirme ve dönüştürme evrelerinde duraklatma son işlemi kesmez. Toplu iptal etkin ve sıradaki işleri sonlandırır.
+- Değişen kaynaklar: windows/src/Spattube.Core içinde DownloadItem.cs, DownloadGroup.cs, DownloadManager.cs, YtDlpClient.cs ve windows/src/Spattube.App/MainWindow.axaml.
+- Kontrol: AXAML ayrıştırıldı, dört arayüz bağlantısı kaynak üyeleriyle eşleştirildi. Sıra kapısı, iptal belirteçleri, iş klasörünün ömrü ve iki motorun devam seçenekleri kaynakta kontrol edildi. Yerel derleme veya gerçek indirme yapılmadı.
+- Windows üzerinde doğrulama bekleyenler: İki paralel aktarım ve sırada bir video ile hızlı duraklat/devam, duraklatılmışken iptal, birleştirme sırasında duraklatma ve Range desteklemeyen kaynakta yeniden başlama. Aynı senaryolar aria2c açık ve kapalı denenmeli. Uygulama kapatılıp açıldığında kuyruk geri yükleme bu fazın kapsamında değil.
+
+### Faz 3 — Android indirme hatası ve bildirim eylemleri
+
+- Günlükler düğmesi önce yalnız Kuyruk ekranını açıyordu. Artık bildirime ait aşama/hata özeti ve varsa ilgili denemenin günlüğü açılır. Ayrıntılı günlük kapalıyken açıklama gösterilir. Bildirim içeriği kilit ekranında özel olarak işaretlendi.
+- İndirmeyi ayarla düğmesi hata durumundaki öğenin kimliğiyle seçenek kartını açar. Onay üzerine aynı öğe güncellenir ve yeniden sıraya alınır. Eski bildirimde iş silinmişse veya tekrar sıraya alınmışsa yeni bir indirme oluşturulmaz.
+- Aktarım, işleme, kaydetme ve sonlandırma ayrıştırıldı. Hata durumunda etkin aşama kaydedilir. Ayrıntılı günlük açıkken son motor çıktısı korunur. Doğrudan yazılmış dosya doğrulandığında boş önbelleği yeniden yayımlama ve başarı bildirimini gösterme hatasını indirme hatası olarak bildirme yolları düzeltildi.
+- Kaynak dosyaları: android/mobile/src/main altında java/com/deniscerri/ytdl/util/NotificationUtil.kt, work/DownloadWorker.kt, database/dao/DownloadDao.kt, database/viewmodel/DownloadViewModel.kt, ui/spattube/SpattubeActivity.kt, ui/spattube/FailureAction.kt (yeni), res/values/spattube.xml ve res/values-tr/spattube.xml.
+- Kontrol: Bildirim alanları ile alıcıları ve TR/EN kaynakları karşılaştırıldı. Bellek içi SQLite kontrolünde hata durumundaki doğru kimlik seçildi; aktif, yeniden sıraya alınmış ve bulunmayan işler seçilmedi. Yerel derleme veya cihaz testi yapılmadı.
+- Açık: Bildirilen Sapphire videosunda ilk hatanın gerçek nedeni kanıtlanmadı. Cihazda ilk hata ve başarılı tekrar karşılaştırılmalı. Uygulama kapalı/açıkken iki bildirim düğmesi, günlük kapalı/açık, çıktı dosyası ve geçmiş kaydı doğrulanmalı.
+
+### Faz 4 — Android ana ekranı ve bildirim simgeleri
+
+- Ana ekranın üst açıklaması ve paylaşım ipucu kaldırıldı. Arama alanının kendi yer tutucusu, pano önerisi ve indirme eylemleri korundu.
+- Başlıkta uygulamanın mevcut logosu ve kırmızı “tube” kullanıldı. Ayarlar düğmesindeki sürgüler dişli simgesiyle değiştirildi; erişilebilir adı ve eylemi korundu.
+- Bildirimlerin küçük simgesine Spattube logosundan türetilmiş, Android’in renklendirebildiği şeffaf vektör eklendi. İndirme tamamlanma bildirimi ve özeti büyük simgede uygulamanın renkli logosunu kullanıyor.
+- Dosyalar: android/mobile/src/main altında java/com/deniscerri/ytdl/ui/spattube/HomeScreen.kt, ui/spattube/SpattubeIcons.kt, util/NotificationUtil.kt, services/BgUtilsPoTokenGeneratorService.kt, work/DownloadWorker.kt (tamamlanma bildirimi çağrısı) ve res/drawable/spattube_notification.xml (yeni). Kotlin yolları aynı paket altındadır.
+- Kontrol: Logo ve bildirim vektörleri XML olarak ayrıştırıldı. Ana ekran metinleri, ayar eylemi, tamamlanma bildirimi ve küçük simge çağrıları kaynakta doğrulandı. Cihazda açık/koyu temada başlık ve dişli ile durum çubuğu ve tamamlanma bildiriminin görünümü doğrulanmayı bekliyor. Yerel derleme ve ZIP teslimi yapılmadı.
+
+
+### Faz 5 — Tarayıcı uzantısının İndir düğmesi
+
+- Düğme metni İndir olarak sabitlendi. Windows ayarındaki karşılık gelen etiket güncellendi.
+- Normal ve Mix videolarında düğme oynatıcının ölçülerini belirleyen kapsayıcıdan çıkarıldı. Video bilgi alanının hemen önünde veya arkasında yer alır. Çakışma olursa gizlenir. Shorts görünümünde oynatıcı küçültülmez. Güvenli boşluk yoksa düğme gizlenir; uzantı menüsü kullanılabilir.
+- Dosyalar: extension/content.js, extension/content.css, windows/src/Spattube.App/MainWindow.axaml, packaging/check-extension-placement.cjs (yeni test).
+- Benzetilmiş yerleşimde Mix geçişi, yeniden boyutlandırma, çakışmada gizleme, tam ekran, videoda kapatma ve dar/geniş Shorts denendi. Mevcut uzantı yönlendirme testi de geçti. Chrome ve Edge üzerinde gerçek YouTube yerleşimi doğrulanmayı bekliyor. Yerel derleme veya ZIP teslimi yapılmadı.
+
+### Faz 6 — Belgeler ve teslim hazırlığı
+
+- README iki dilde güncellendi. v2.3 toplu changelog, dosya listesi ve kalan kontroller yazıldı. Android varsayılan sürümü 2.3 / 20300, uzantı sürümü 2.3 ve deploy.cmd varsayılan etiketi v2.3 olarak ayarlandı.
+- Yayın betiği çalıştırılmadı. ZIP ve içindeki manifest yalnız açık teslim onayından sonra üretilecek. Eski v2.2 manifestinin silme listesi yeni sürüme taşınmayacak.

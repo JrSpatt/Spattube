@@ -10,7 +10,3 @@
   padding: 7px 8px; font: 500 13px/1.2 system-ui,sans-serif; cursor: pointer;
 }
 #spattube-widget button:hover, #spattube-widget button:focus-visible { background: rgba(255,255,255,.16); }
-
-/* Reserve a strip outside the Shorts player when the viewport has no side margin. */
-.html5-video-player[data-spattube-gutter] { max-height: calc(100% - 38px) !important; }
-.html5-video-player[data-spattube-gutter="top"] { translate: 0 38px; }

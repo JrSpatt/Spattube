@@ -40,7 +40,7 @@ The group header shows the total completed. Each active video has its own row wi
 - Choose a format and a quality, then press **Hepsini indir** (Download all) or **Seçili N videoyu indir** (Download N selected). The videos are queued at once without checking each one first. yt-dlp takes the best quality up to your limit.
 - If you want to see which videos have the exact quality first, press **Önce kalitelerini kontrol et** (Check qualities first). You can then skip videos that lack that quality or accept a lower one. This takes longer on big lists.
 - All videos go into one folder named after the playlist, inside your download folder. Files are named `01 - Title [id].ext`, so they stay in playlist order.
-- The playlist row shows the whole progress and a status line such as `3/10 · Title · 1080p · MP4 · 2.4MiB/s · kalan 00:12`. Open the row to see every video. A failed video does not stop the others. Use **Başarısızları yeniden dene** (Retry failed) when the list is done.
+- Expand a playlist to see numbered video rows with quality, speed and ETA. The header shows completed/total. Pause or resume the list, or cancel it separately. Completed videos stay on disk. Partial transfers can resume during the same app session if the source supports it. Individual downloads move into collapsible completed or unsuccessful sections. Playlist entries stay in their group.
 
 ### Settings
 
@@ -53,7 +53,7 @@ The group header shows the total completed. Each active video has its own row wi
 | Reuse the resolve for the same video | The download reuses the video information that the options panel already fetched (kept in memory for a few minutes, never saved). Turn it off if a download ever picks an unexpected quality. |
 | Ask for options when downloading from the extension | When off, links from the extension download at once with the automatic choice (format and height) below it. |
 | Close button | Minimize the window or exit the app. |
-| Show the “Spattube ile indir” button next to the video | Turns the page button of the extension on or off. |
+| Show the “İndir” button next to the video | Turns the page button of the extension on or off. |
 | Button position | Top right, top left, bottom right or bottom left. |
 | Timing log | Shows the time of each step of the last downloads. |
 
@@ -74,12 +74,14 @@ When a stream is detected through partial responses, choose the page download op
 
 1. In the Windows app open **Settings → Tarayıcı uzantısı**, pick the browser and press **Uzantıyı kur** (Install the extension).
 2. In Chrome, Edge or Brave, copy the extensions address from the guide, open it in a new tab, turn on **Developer mode**, press **Load unpacked** and paste the extension folder path from the guide. In Firefox, pick the Mozilla-signed XPI file on the **Add-ons** page.
-3. On a YouTube video you will see a small **Spattube ile indir** button on the video. The **×** hides it for that video. In the Windows settings you can move it to another corner, or **turn it off completely**.
+3. On YouTube, **İndir** appears next to the video information. On Shorts it uses free space outside the player. If space is insufficient, use the extension menu. Select **×** to hide the button for the current video.
 4. With the button off you can still download: click the Spattube icon in the browser toolbar and press **Bu sekmedeki videoyu indir** (Download the video in this tab). The same list shows other media found on the page. The right-click menu **Spattube ile indir** works on pages and links too.
 
 After the Windows app updates, the installed extension is refreshed in the same folder. Press **Reload** on the browser's extensions page. The extension ID is fixed as `oggngalfghgneejcannaiclbcmlcjach` and the Native Messaging name is `com.spattube.host`. Extra network detection for YouTube and Google Video is optional and asks for permission first. After you change the button settings in the Windows app, the page applies them within a few seconds or when you return to the tab.
 
 ### Android app
+
+In a download failure notification, open **Logs** for the failed stage and recorded details, or **Configure download** to choose a format and requeue the same failed item. Detailed logging must have been enabled before the attempt to show the full recorded output.
 
 Android 10 or newer on ARM devices. Open **Download** to paste a link or enter a YouTube search. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
 
@@ -94,11 +96,11 @@ Extract the full ZIP into an empty folder and run **deploy.cmd** with no argumen
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.2` becomes `1.2`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.3` becomes `2.3`). Choose a tag that is not used yet.
 
 The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
@@ -167,7 +169,7 @@ Grup başlığı tamamlanan sayıyı gösterir. Paralel inen her videonun seçim
 - Biçimi ve kaliteyi seçip **Hepsini indir** ya da **Seçili N videoyu indir** düğmesine bas. Videolar tek tek kontrol edilmeden hemen kuyruğa girer. yt-dlp, seçtiğin sınıra kadar en iyi kaliteyi alır.
 - Hangi videolarda tam o kalitenin bulunduğunu önce görmek istersen **Önce kalitelerini kontrol et** düğmesine bas. Sonra o kalitesi olmayan videoları atlayabilir ya da daha düşük kaliteyi kabul edebilirsin. Büyük listelerde bu daha uzun sürer.
 - Tüm videolar, indirme klasörünün içinde liste adını taşıyan tek bir klasöre kaydedilir. Dosyalar `01 - Başlık [id].uzantı` biçiminde adlanır, böylece liste sırası korunur.
-- Liste satırı toplam ilerlemeyi ve `3/10 · Başlık · 1080p · MP4 · 2,4MiB/s · kalan 00:12` gibi bir durum satırını gösterir. Satırı açınca her video görünür. Başarısız bir video diğerlerini durdurmaz. Liste bitince **Başarısızları yeniden dene** düğmesini kullan.
+- Listeyi açarak her videonun sırasını, kalitesini, hızını ve kalan süreyi görebilirsin. Başlık tamamlanan/toplam sayısını gösterir. Listeyi duraklatıp sürdürebilir veya ayrı düğmeyle iptal edebilirsin. Tamamlanan dosyalar korunur. Kaynak destekliyorsa yarım aktarım aynı oturumda devam eder. Tekil işler Tamamlandı ve İndirilemedi bölümlerinde, liste öğeleri kendi grubunda kalır.
 
 ### Ayarlar
 
@@ -180,7 +182,7 @@ Grup başlığı tamamlanan sayıyı gösterir. Paralel inen her videonun seçim
 | Aynı video için çözümlemeyi yeniden kullan | İndirme, seçenek panelinin zaten aldığı video bilgisini kullanır (birkaç dakika bellekte tutulur, hiçbir yere kaydedilmez). Bir indirme beklenmedik kalite seçerse kapat. |
 | Uzantıdan indirirken seçenekleri sor | Kapalıyken uzantıdan gelen bağlantılar, altındaki otomatik tercihle (biçim ve yükseklik) hemen iner. |
 | Kapat düğmesi | Pencereyi küçültür veya uygulamayı kapatır. |
-| Videonun yanında “Spattube ile indir” düğmesini göster | Uzantının sayfa düğmesini açar veya kapatır. |
+| Videonun yanında “İndir” düğmesini göster | Uzantının sayfa düğmesini açar veya kapatır. |
 | Düğme konumu | Sağ üst, sol üst, sağ alt veya sol alt. |
 | Tanılama | Son indirmelerin her adımının süresini gösterir. |
 
@@ -201,12 +203,14 @@ Kısmi medya yanıtı algılandığında sayfadan indir seçeneğini kullan. Ekl
 
 1. Windows uygulamasında **Ayarlar → Tarayıcı uzantısı** bölümünden tarayıcıyı seç ve **Uzantıyı kur** düğmesine bas.
 2. Chrome, Edge veya Brave’de rehberdeki uzantılar adresini kopyalayıp yeni sekmede aç, **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** düğmesine bas ve rehberdeki uzantı klasörünün yolunu yapıştır. Firefox’ta **Eklentiler** sayfasından Mozilla imzalı XPI dosyasını seç.
-3. Bir YouTube videosunda videonun üzerinde küçük bir **Spattube ile indir** düğmesi görürsün. **×** onu o video için gizler. Windows ayarlarından başka bir köşeye taşıyabilir veya **tamamen kapatabilirsin**.
+3. YouTube’da **İndir** düğmesi video bilgileri yanında görünür. Shorts’ta oynatıcının dışında boş alan aranır. Yer yoksa uzantı menüsünü kullan. **×** düğmeyi o video için gizler.
 4. Düğme kapalıyken de indirebilirsin: tarayıcı araç çubuğundaki Spattube simgesine tıkla ve **Bu sekmedeki videoyu indir** düğmesine bas. Aynı listede sayfada bulunan diğer medya da görünür. Sağ tık menüsündeki **Spattube ile indir** sayfalarda ve bağlantılarda da çalışır.
 
 Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Tarayıcının uzantılar sayfasında **Yenile**’ye bas. Uzantı kimliği `oggngalfghgneejcannaiclbcmlcjach`, Native Messaging adı `com.spattube.host` olarak sabittir. YouTube ve Google Video için ek ağ algılaması isteğe bağlıdır ve önce izin ister. Düğme ayarlarını Windows uygulamasında değiştirince sayfa bunu birkaç saniye içinde veya sekmeye döndüğünde uygular.
 
 ### Android uygulaması
+
+Hata bildirimindeki **Günlükler** ilgili aşamayı ve varsa kaydı gösterir. **İndirmeyi ayarla** ile biçimi seçip aynı hatalı işi tekrar sıraya alabilirsin. Ayrıntılı çıktı için günlük kaydı denemeden önce açılmış olmalı.
 
 ARM cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir bağlantı yapıştır veya YouTube’da aramak için video adını yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
 
@@ -221,11 +225,11 @@ ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını para
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.2"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.3"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.2` → `1.2`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.3` → `2.3`). Daha önce kullanılmamış bir etiket seç.
 
 ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 

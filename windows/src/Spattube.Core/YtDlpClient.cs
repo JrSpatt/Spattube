@@ -10,6 +10,29 @@ public record DownloadRequest(string Url, bool Audio, int Height, string Ext, bo
 public record PlaylistEntry(int Index, string Title, string Url);
 public record VideoInfo(string Title, string? Thumbnail, string? Uploader, double? Duration, List<int> Heights, bool HasAudio);
 
+internal sealed class DownloadWorkspace : IDisposable
+{
+    private readonly string id = Guid.NewGuid().ToString("N");
+    private string? root;
+    internal bool PreferNative { get; set; }
+    internal string Target(string target)
+    {
+        root ??= Path.Combine(target, ".spattube-" + id);
+        return Path.GetDirectoryName(root)!;
+    }
+    internal string Folder(bool aria)
+    {
+        var path = Path.Combine(root!, aria ? "aria" : "native");
+        Directory.CreateDirectory(path);
+        return path;
+    }
+    public void Dispose()
+    {
+        try { if (root != null && Directory.Exists(root)) Directory.Delete(root, true); }
+        catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+}
+
 public class YtDlpClient(ToolManager tools, AppSettings settings)
 {
     private readonly SemaphoreSlim _update = new(1, 1);
@@ -207,8 +230,8 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         catch { return null; }
     }
 
-    public async Task DownloadAsync(DownloadRequest request, Action<double, string, string> progress,
-        Action<string> title, Action<string> file, CancellationToken ct, Action<string>? quality = null)
+    internal async Task DownloadAsync(DownloadRequest request, Action<double, string, string> progress,
+        Action<string> title, Action<string> file, CancellationToken ct, Action<string>? quality, DownloadWorkspace work, Action finishing)
     {
         await tools.EnsureAsync(ct);
         var target = Path.GetFullPath(settings.DownloadDir);
@@ -220,20 +243,17 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
             if (System.Text.RegularExpressions.Regex.IsMatch(safe, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])([.]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) safe = "_" + safe;
             target = Path.Combine(target, safe);
         }
+        target = work.Target(target);
         Directory.CreateDirectory(target);
-        var useAria = settings.UseAria2 && File.Exists(tools.Aria2);
+        var useAria = !work.PreferNative && settings.UseAria2 && File.Exists(tools.Aria2);
         var infoFile = TakeResolve(request.Url);
         async Task<string> Attempt(bool fast, string? info)
         {
-            var dir = Path.Combine(target, ".spattube-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            try
-            {
-                var completed = await DownloadFileAsync(request, dir, fast, info, progress, title, quality, ct);
-                ct.ThrowIfCancellationRequested();
-                return Publish(completed, target);
-            }
-            finally { Directory.Delete(dir, true); }
+            var dir = work.Folder(fast);
+            var completed = await DownloadFileAsync(request, dir, fast, info, progress, title, quality, ct, finishing);
+            finishing();
+            ct.ThrowIfCancellationRequested();
+            return Publish(completed, target);
         }
         string path;
         try
@@ -246,6 +266,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
             {
                 // One fresh attempt only for an external downloader failure or an expired resolved URL.
                 Diagnostics.Record("download-retry", 0);
+                work.PreferNative = true;
                 path = await Attempt(false, null);
             }
         }
@@ -266,14 +287,15 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
     }
 
     private async Task<string> DownloadFileAsync(DownloadRequest r, string dir, bool aria, string? info,
-        Action<double, string, string> progress, Action<string> title, Action<string>? quality, CancellationToken ct)
+        Action<double, string, string> progress, Action<string> title, Action<string>? quality, CancellationToken ct, Action finishing)
     {
         var args = new List<string> {
-            "--no-simulate", "--newline", "--progress", "--color", "never", "--no-playlist",
+            "--continue", "--part", "--no-simulate", "--newline", "--progress", "--color", "never", "--no-playlist",
             "--playlist-end", "1", "--match-filter", "!playlist_index", "--no-mtime", "--windows-filenames", "--embed-metadata", "-N", "8",
             "--ffmpeg-location", tools.ToolsDir, "--js-runtimes", "deno:" + tools.Deno,
             "-P", dir, "-o", (r.Index is int index ? $"{index:D2} - " : "") + "%(title).140B [%(id)s].%(ext)s",
             "--progress-template", "download:PRG|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+            "--progress-template", "postprocess:POST|%(progress.postprocessor)s",
             "--print", "before_dl:TTL|%(title)j", "--print", "before_dl:FMT|%(height|)s", "--print", "after_move:FIL|%(filepath)j"
         };
         if (r.Audio)
@@ -294,7 +316,7 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
                            r.Ext == "mkv" ? "--remux-video" : "--recode-video", r.Ext]);
         }
         if (aria)
-            args.AddRange(["--downloader", "http,https,ftp,ftps:" + tools.Aria2, "--downloader-args", "aria2c:-x 16 -s 16 -k 1M"]);
+            args.AddRange(["--downloader", "http,https,ftp,ftps:" + tools.Aria2, "--downloader-args", "aria2c:-x 16 -s 16 -k 1M --continue=true --always-resume=false --auto-save-interval=1"]);
         if (info != null) args.AddRange(["--load-info-json", info]);
         else { args.Add("--"); args.Add(r.Url); }
         ct.ThrowIfCancellationRequested();
@@ -317,6 +339,12 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
                         if (!gotFirstBytes) { gotFirstBytes = true; Diagnostics.Record("first-byte", watch.ElapsedMilliseconds, r.Url); }
                         progress(Math.Clamp(pct, 0, 100), parts[2].Trim(), parts[3].Trim());
                     }
+                }
+                else if (line.StartsWith("POST|", StringComparison.Ordinal))
+                {
+                    // Exclude before-download callbacks. Let file-transforming FFmpeg steps finish.
+                    if (line[5..] is "Merger" or "ExtractAudio" or "VideoRemuxer" or "VideoConvertor" or "Metadata"
+                        or "FFmpegMerger" or "FFmpegExtractAudio" or "FFmpegVideoRemuxer" or "FFmpegVideoConvertor" or "FFmpegMetadata") finishing();
                 }
                 else if (!isError && line.StartsWith("TTL|", StringComparison.Ordinal))
                 {

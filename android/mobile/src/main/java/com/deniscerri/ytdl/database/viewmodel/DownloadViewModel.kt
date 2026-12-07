@@ -24,6 +24,7 @@ import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.dao.DownloadDao
+import androidx.room.withTransaction
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.AudioPreferences
 import com.deniscerri.ytdl.database.models.CommandTemplate
@@ -897,6 +898,28 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val endIdx = maxOf(currentIndex, targetIndex)
 
         dao.putQueueDownloadAtPosition(mutableIds, startIdx, endIdx)
+    }
+
+    suspend fun failedItem(id: Long) = dbManager.downloadDao.getErroredForNotification(id)
+
+    suspend fun failureLog(id: Long): String? = if (id > 0)
+        dbManager.logDao.getByID(id)?.content?.takeLast(12000) else null
+
+    suspend fun retryConfigured(id: Long, audio: Boolean, formatId: String, container: String, label: String): Boolean {
+        val updated = dbManager.withTransaction {
+            val item = failedItem(id) ?: return@withTransaction false
+            item.type = if (audio) DownloadType.audio else DownloadType.video
+            item.container = container
+            item.allFormats.clear()
+            item.format = Format(format_id = formatId, container = container, format_note = label)
+            item.audioPreferences.bitrate = if (audio && formatId.endsWith("kbps_ytdlnisgeneric"))
+                formatId.substringBefore("kbps") + "K" else ""
+            dao.update(item)
+            dao.reQueueDownloadItems(listOf(id))
+            true
+        }
+        if (updated) repository.startDownloadWorker(emptyList(), application)
+        return updated
     }
 
     fun reQueueDownloadItems(items: List<Long>) = viewModelScope.launch(Dispatchers.IO) {

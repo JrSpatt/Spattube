@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DownloadDao {
+    @Query("SELECT * FROM downloads WHERE id=:id AND status='Error' LIMIT 1")
+    suspend fun getErroredForNotification(id: Long): DownloadItem?
+
 
     @Query("SELECT * FROM downloads ORDER BY status")
     fun getAllDownloads() : PagingSource<Int, DownloadItem>

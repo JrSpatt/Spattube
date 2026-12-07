@@ -238,7 +238,7 @@ class DownloadWorker(
 
                         runBlocking {
                             if (logDownloads) logItem.id = logRepo.insert(logItem)
-                            downloadItem.logID = logItem.id
+                            downloadItem.logID = logItem.id.takeIf { id -> logDownloads && id > 0 }
                             dao.update(downloadItem)
                         }
 
@@ -246,10 +246,12 @@ class DownloadWorker(
                             WorkerProgress(0, resources.getString(R.string.stage_resolving), downloadItem.id, downloadItem.logID)
                         )
 
+                        var failureStage = resources.getString(R.string.stage_resolving)
                         runCatching {
                             if (!writeDirectly && !logDownloads) {
                                 var lastUpdate = 0L
                                 val direct = DirectMediaDownload.attempt(downloadItem, tempFileDir, sharedPreferences) { percent ->
+                                    failureStage = resources.getString(R.string.stage_downloading)
                                     val now = android.os.SystemClock.elapsedRealtime()
                                     if (now - lastUpdate >= 250) {
                                         lastUpdate = now
@@ -280,6 +282,9 @@ class DownloadWorker(
                                 usingCacheDir = true
                             ) { progress, _, line ->
                                 val now = android.os.SystemClock.elapsedRealtime()
+                                DownloadStageText.describe(resources, line, progress.toInt())?.let { stage ->
+                                    failureStage = if (line.startsWith("[download]")) resources.getString(R.string.stage_downloading) else stage
+                                }
                                 if (line.startsWith("SPATTUBE_METADATA:")) {
                                     // Title, author and thumbnail arrive before the transfer starts. Show them on the card now.
                                     runCatching {
@@ -351,9 +356,13 @@ class DownloadWorker(
                                         .toMutableList()
                                 }
 
+                                failureStage = resources.getString(R.string.stage_saving)
+                                // A verified direct output has already reached its destination.
+                                // The default MediaStore publisher requires at least one cached media file.
+                                val directOutputExists = writeDirectly && finalPaths.any { path -> File(path).let { it.isFile && it.length() > 0 } }
                                 //move files manually if external provider
                                 try {
-                                    val otherPaths = withContext(Dispatchers.IO) {
+                                    val otherPaths = if (directOutputExists && tempFileDir.walkTopDown().none { it.isFile && it.length() > 0 }) emptyList() else withContext(Dispatchers.IO) {
                                         FileUtil.moveFile(
                                             tempFileDir.absoluteFile,
                                             context,
@@ -385,8 +394,8 @@ class DownloadWorker(
 
                                     finalPaths.addAll(otherPaths)
 
-                                } catch (e: Exception) {
-                                    throw java.io.IOException("Could not save the download", e)
+                                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                                    throw java.io.IOException(e.localizedMessage ?: e.javaClass.simpleName, e)
                                 }
 
                                 val nonMediaExtensions = mutableListOf<String>().apply {
@@ -404,6 +413,7 @@ class DownloadWorker(
                                 }.distinct().toMutableList()
                                 finalPaths.sortBy { p -> File(p).lastModified() }
 
+                                failureStage = resources.getString(R.string.stage_scanning)
                                 FileUtil.scanMedia(finalPaths, context)
 
                                 engineRequest?.let(FileUtil::deleteConfigFiles)
@@ -454,13 +464,14 @@ class DownloadWorker(
 
                                 withContext(Dispatchers.Main) {
                                     notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
-                                    notificationUtil.createDownloadFinished(
+                                    try { notificationUtil.createDownloadFinished(
                                         downloadItem.id,
                                         downloadItem.title,
-                                        downloadItem.type,
                                         if (finalPaths.isEmpty()) null else finalPaths,
                                         resources
-                                    )
+                                    ) } catch (e: RuntimeException) {
+                                        Log.w(TAG, "Could not display completion notification", e)
+                                    }
                                 }
 
                                 //                            if (wasQuickDownloaded && createResultItem){
@@ -500,8 +511,11 @@ class DownloadWorker(
                                 FileUtil.deleteFile("${cachePath}/${infoJsonName}.info.json")
                             }
 
+                            val detail = it.localizedMessage?.lineSequence()?.lastOrNull { line -> line.isNotBlank() }
+                                ?.take(480) ?: it.javaClass.simpleName
+                            val summary = "$failureStage · $detail"
                             if (logDownloads) {
-                                logRepo.update(it.message ?: "", logItem.id)
+                                logRepo.update(logString.append('\n').append(summary).toString(), logItem.id, true)
                             }
                             val resumable = listOf(".spattube-http.etag", ".spattube-http-blocks.etag")
                                 .any { marker -> File(tempFileDir, marker).isFile }
@@ -517,7 +531,7 @@ class DownloadWorker(
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
                                 downloadItem.title.ifEmpty { downloadItem.url },
-                                it.message,
+                                summary,
                                 downloadItem.logID,
                                 resources
                             )

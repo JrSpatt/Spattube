@@ -7,7 +7,7 @@
                 <Border Padding="12" Margin="0,0,0,6" CornerRadius="8" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                   <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="5">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding RowTitle}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Quality}" Opacity="0.75" FontSize="12"/>
                       <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" />
                       <TextBlock Text="{Binding StatusText}" Opacity="0.65" FontSize="12" TextWrapping="Wrap" />
@@ -33,17 +33,20 @@
           <Button Grid.Column="1" Content="İndirme seçenekleri" Classes="accent" Margin="8,0,0,0" Click="Go_Click" />
         </Grid></StackPanel></Border>
         <TextBlock DockPanel.Dock="Bottom" Name="Footer" Opacity="0.6" FontSize="12" Margin="0,8,0,0" />
-        <ScrollViewer>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="6">
           <ItemsControl Name="DownloadList">
             <ItemsControl.ItemTemplate>
               <DataTemplate><StackPanel>
                 <ItemsControl IsVisible="{Binding !IsPlaylist}" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource QueueItem}"/>
                 <Expander IsVisible="{Binding IsPlaylist}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                   <Expander.Header>
-                    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
-                      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Text="{Binding StatusLine}" TextWrapping="Wrap"/>
-                      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6"/>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasPending}">
+                        <Button Content="{Binding PauseLabel}" Command="{Binding TogglePause}"/>
+                        <Button Content="Tümünü iptal et" Command="{Binding CancelAll}"/>
+                      </StackPanel>
                     </StackPanel>
                   </Expander.Header>
                   <StackPanel><Button Content="Başarısızları yeniden dene" IsVisible="{Binding HasErrors}" Command="{Binding RetryFailed}"/>
@@ -53,6 +56,13 @@
               </StackPanel></DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Expander Header="Tamamlandı" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <ItemsControl Name="CompletedList" ItemTemplate="{StaticResource QueueItem}"/>
+          </Expander>
+          <Expander Header="İndirilemedi" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <ItemsControl Name="UnsuccessfulList" ItemTemplate="{StaticResource QueueItem}"/>
+          </Expander>
+          </StackPanel>
         </ScrollViewer>
       </DockPanel>
     </TabItem>
@@ -81,7 +91,7 @@
           </StackPanel>
           </StackPanel></Border><Border CornerRadius="8" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="18"><StackPanel Spacing="10"><TextBlock Text="Pencere davranışı" FontWeight="SemiBold"/>
           <CheckBox Name="MinimizeChk" Content="Kapat düğmesine basınca simge durumuna küçült"/>
-          <CheckBox Name="ShowButtonChk" Content="Videonun yanında “Spattube ile indir” düğmesini göster"/>
+          <CheckBox Name="ShowButtonChk" Content="Videonun yanında “İndir” düğmesini göster"/>
           <TextBlock Text="Kapalıyken eklenti simgesine basıp “Bu sekmedeki videoyu indir” seçeneğini kullanabilirsin." FontSize="11" Opacity="0.65" TextWrapping="Wrap"/>
           <TextBlock Text="Videonun dışındaki düğme konumu" FontWeight="SemiBold"/>
           <ComboBox Name="CornerBox"/>

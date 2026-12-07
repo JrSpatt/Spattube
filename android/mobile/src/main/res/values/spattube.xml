@@ -1,4 +1,6 @@
 <resources>
     <string name="spattube_developer">Developer options</string>
     <string name="spattube_invalid_link">Share a valid HTTP or HTTPS link.</string>
+    <string name="sp_failed_item_missing">This download is no longer in the failed queue.</string>
+    <string name="sp_no_failure_log">No detailed log was recorded for this attempt.</string>
 </resources>

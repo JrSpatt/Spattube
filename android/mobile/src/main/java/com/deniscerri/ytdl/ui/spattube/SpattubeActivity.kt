@@ -29,6 +29,7 @@ class SpattubeActivity : AppCompatActivity() {
     private val cookies by lazy { ViewModelProvider(this)[CookieViewModel::class.java] }
 
     /** A tab another part of the app wants to show (-1 for none). */
+    private var failure by mutableStateOf<Intent?>(null)
     var requestedPage by mutableIntStateOf(-1)
 
     /** A link that came from another app and waits for a choice of quality and format. */
@@ -61,6 +62,11 @@ class SpattubeActivity : AppCompatActivity() {
             setContent {
                 SpattubeTheme(themeMode) {
                     SpattubeApp(this@SpattubeActivity, downloads, history, cookies, startPage)
+                    failure?.let { event -> androidx.compose.runtime.key(event) {
+                        FailureAction(event, downloads) {
+                            if (failure === event) { failure = null; intent.removeExtra("failureKind") }
+                        }
+                    } }
                 }
             }
         })
@@ -81,6 +87,7 @@ class SpattubeActivity : AppCompatActivity() {
     }
 
     private fun readIncoming(intent: Intent) {
+        failure = intent.takeIf { it.getLongExtra("failureId", 0L) > 0 && it.getStringExtra("failureKind") in listOf("details","configure") }
         val link = linkFrom(intent) ?: return
         incomingLink = link
         incomingAudio = when (intent.getStringExtra("TYPE")) {

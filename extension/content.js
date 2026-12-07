@@ -3,7 +3,7 @@
   widget.id = "spattube-widget";
   widget.dataset.corner = "top-right";
   const download = document.createElement("button");
-  download.textContent = "Spattube ile indir";
+  download.textContent = "İndir";
   const close = document.createElement("button");
   close.textContent = "×";
   close.setAttribute("aria-label", "Bu videoda gizle");
@@ -17,10 +17,13 @@
   let placementPlayer;
   let placementAnchor;
   let dismissed;
-  let shortenedPlayer;
-  function clearGutter() {
-    if (shortenedPlayer) shortenedPlayer.removeAttribute("data-spattube-gutter");
-    shortenedPlayer = null;
+  let scheduled = false;
+  function schedule() {
+    if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; sync(); }); }
+  }
+  const observer = new ResizeObserver(schedule);
+  function overlaps(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   }
   function placement() {
     chrome.runtime.sendMessage({type: "settings"}, response => {
@@ -35,63 +38,60 @@
       currentVideo = video; dismissed = false; placementPlayer = null; currentMedia = null;
       if (video) placement();
     }
-    const player = video && (placementPlayer?.isConnected && !shorts ? placementPlayer : (shorts ? document.querySelector("ytd-reel-video-renderer[is-active] .html5-video-player") : document.querySelector("#movie_player")));
-    placementPlayer = player;
-    if (!player || dismissed || !enabled || document.fullscreenElement) { clearGutter(); row.remove(); return; }
-    if (shortenedPlayer !== player || !shorts) clearGutter();
-    // A sibling row reserves space outside the player in normal and theater layouts.
-    const anchor = shorts ? player.closest("ytd-reel-video-renderer") :
-      player.closest("#full-bleed-container, #player-container-outer, #player-wide-container") || player.closest("ytd-player");
-    if (!anchor || !anchor.parentElement) { row.remove(); return; }
-    placementAnchor = anchor;
+    const player = video && document.querySelector(shorts
+      ? "ytd-reel-video-renderer[is-active] .html5-video-player" : "#movie_player");
+    if (placementPlayer !== player) {
+      observer.disconnect();
+      placementPlayer = player;
+      if (player) observer.observe(player);
+    }
+    if (!player || dismissed || !enabled || document.fullscreenElement) { row.remove(); return; }
     const top = widget.dataset.corner.startsWith("top");
-    row.style.justifyContent = widget.dataset.corner.endsWith("left") ? "flex-start" : "flex-end";
+    const left = widget.dataset.corner.endsWith("left");
+    const bounds = player.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) { row.remove(); return; }
+    row.style.justifyContent = left ? "flex-start" : "flex-end";
+    row.classList.toggle("shorts", shorts);
     if (shorts) {
-      // Shorts use a viewport-height reel. Use its outer margin when there is space.
       if (row.parentNode !== document.body) document.body.append(row);
-      row.classList.add("shorts");
-      const onLeft = widget.dataset.corner.endsWith("left");
-      const rect = player.getBoundingClientRect();
-      const side = onLeft ? rect.left - row.offsetWidth - 4 : rect.right + 4;
-      let x = side;
-      let y;
-      if (side < 0 || side + row.offsetWidth > innerWidth) {
-        shortenedPlayer = player;
-        player.setAttribute("data-spattube-gutter", top ? "top" : "bottom");
-        const bounds = player.getBoundingClientRect();
-        x = onLeft ? bounds.left : bounds.right - row.offsetWidth;
-        y = top ? bounds.top - row.offsetHeight : bounds.bottom;
-      } else {
-        clearGutter();
-        const bounds = player.getBoundingClientRect();
-        y = top ? bounds.top : bounds.bottom - row.offsetHeight;
-      }
-      row.style.left = Math.max(0, Math.min(x, innerWidth - row.offsetWidth)) + "px";
-      row.style.top = y + "px";
+      const w = row.offsetWidth, h = row.offsetHeight;
+      const x = left ? bounds.left : bounds.right - w;
+      const y = top ? bounds.top : bounds.bottom - h;
+      const sides = [[bounds.left-w-4,y],[bounds.right+4,y]];
+      if (!left) sides.reverse();
+      const aboveBelow = [[x,bounds.top-h-4],[x,bounds.bottom+4]];
+      if (!top) aboveBelow.reverse();
+      const spot = [...sides,...aboveBelow].find(([a,b]) => a >= 0 && b >= 0 && a+w <= innerWidth && b+h <= innerHeight);
+      if (spot) { row.style.left = spot[0]+"px"; row.style.top = spot[1]+"px"; }
+      row.style.visibility = spot ? "visible" : "hidden";
     } else {
-      row.classList.remove("shorts");
-      row.style.visibility = ""; row.style.left = ""; row.style.top = "";
+      // Metadata is in normal document flow outside both player sizing and Mix sidebar.
+      const watch = player.closest("ytd-watch-flexy");
+      const anchor = watch?.querySelector("#below ytd-watch-metadata") || watch?.querySelector("#below");
+      placementAnchor = anchor;
+      if (!anchor || player.contains(anchor)) { row.remove(); return; }
+      row.style.left = ""; row.style.top = "";
       if (top && anchor.previousElementSibling !== row) anchor.before(row);
       if (!top && anchor.nextElementSibling !== row) anchor.after(row);
+      row.style.visibility = overlaps(widget.getBoundingClientRect(), bounds) ? "hidden" : "visible";
     }
   }
-  close.onclick = e => { e.stopPropagation(); dismissed = true; clearGutter(); row.remove(); };
+  close.onclick = e => { e.stopPropagation(); dismissed = true; row.remove(); };
   download.onclick = e => {
     e.stopPropagation();
     download.disabled = true;
     chrome.runtime.sendMessage({type: "download", url: location.href}, response => {
-      download.textContent = !chrome.runtime.lastError && response?.ok ? "Gönderildi" : "Bağlantı kurulamadı";
-      setTimeout(() => { download.disabled = false; download.textContent = "Spattube ile indir"; }, 2000);
+      download.title = !chrome.runtime.lastError && response?.ok ? "Gönderildi" : "Bağlantı kurulamadı";
+      setTimeout(() => { download.disabled = false; download.removeAttribute("title"); }, 2000);
     });
   };
-  let scheduled = false;
   new MutationObserver(records => {
-    if (!location.pathname.startsWith("/shorts/") && placementPlayer?.isConnected &&
-        placementAnchor?.isConnected && (dismissed || row.isConnected || document.fullscreenElement)) return;
-    if (!records.some(record => record.type === "attributes" ||
-        [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && node !== row))) return;
-    if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; sync(); }); }
-  }).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["is-active"]});
+    if (records.some(r => r.type === "attributes" ||
+        [...r.addedNodes,...r.removedNodes].some(n => n.nodeType === 1 && n !== row &&
+          (!placementAnchor?.isConnected || !placementPlayer?.isConnected || !row.isConnected ||
+           n.matches?.("ytd-watch-metadata, #below, #movie_player, ytd-playlist-panel-renderer") ||
+           n.contains?.(placementAnchor))))) schedule();
+  }).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["is-active","theater","playlist"]});
   document.addEventListener("loadedmetadata", event => {
     const src = event.target instanceof HTMLMediaElement && event.target.currentSrc;
     if (src && src !== currentMedia && /^https?:/.test(src)) {
@@ -99,12 +99,12 @@
       chrome.runtime.sendMessage({type:"media", url:src}, () => { void chrome.runtime.lastError; });
     }
   }, true);
-  window.addEventListener("focus", () => { if (widget.isConnected) placement(); });
+  window.addEventListener("focus", () => { placement(); });
   window.addEventListener("yt-navigate-finish", sync);
   window.addEventListener("resize", sync);
   document.addEventListener("fullscreenchange", sync);
   document.addEventListener("scroll", () => {
-    if (!scheduled && row.isConnected && row.classList.contains("shorts")) {
+    if (!scheduled && row.isConnected) {
       scheduled = true;
       requestAnimationFrame(() => { scheduled = false; sync(); });
     }

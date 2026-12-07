@@ -115,7 +115,7 @@ public partial class PlaylistOptions : UserControl
         var chosen = _choices.Where(c => c.Selected).ToArray();
         if (chosen.Length == 0) return;
         var group = new DownloadGroup(_title);
-        App.Manager.Groups.Insert(0, group);
+        // Enqueue registers the group when its first item is accepted.
         foreach (var choice in chosen)
         {
             var request = new DownloadRequest(choice.Entry.Url, Audio, wanted, ext, AllowLower: true,
@@ -131,7 +131,7 @@ public partial class PlaylistOptions : UserControl
         if (_review)
         {
             var group = new DownloadGroup(_title);
-            App.Manager.Groups.Insert(0, group);
+            // Enqueue registers the group when its first item is accepted.
             foreach (var (entry, height, lower) in _ready)
             {
                 if (lower && Fallback.SelectedIndex != 1) continue;

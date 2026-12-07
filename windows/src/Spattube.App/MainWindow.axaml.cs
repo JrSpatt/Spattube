@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DownloadList.ItemsSource = App.Manager.Groups;
+        CompletedList.ItemsSource = App.Manager.CompletedSingles;
+        UnsuccessfulList.ItemsSource = App.Manager.UnsuccessfulSingles;
         LoadSettings();
 
         ParBox.ValueChanged += (_, _) => SaveSettings();

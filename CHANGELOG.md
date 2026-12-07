@@ -1,5 +1,14 @@
 # Spattube değişiklikleri
 
+## v2.3
+
+- Windows oynatma listeleri açılır başlık altında numaralı video satırları gösterir. Yeni veya son biten liste en üste taşınır. Tekil tamamlanan, başarısız ve iptal edilen indirmeler ayrı açılır bölümlerde toplanır.
+- Liste başlığından tümünü duraklatma, sürdürme ve ayrı bir komutla iptal eklendi. Bekleyen işler durur. Etkin işin kısmi dosyaları oturum boyunca korunur. Yerleşik indirici ve aria2c kullanılırken kaldığı yerden devam kaynağın desteğine bağlıdır.
+- Android hata bildirimi ilgili işin aşamasını, özetini ve mevcutsa günlüğünü açar. İndirme seçenekleri değiştirildiğinde aynı hatalı iş tekrar sıraya alınır. Doğrudan kaydedilen dosya ile boş önbellek ve tamamlanma bildiriminden kaynaklanan yanlış hata durumları ele alındı.
+- Android ana ekranındaki iki açıklama kaldırıldı. Başlığa Spattube logosu ve kırmızı “tube”, ayarlara dişli, bildirimlere Spattube simgeleri eklendi.
+- YouTube sayfa düğmesinin metni “İndir” oldu. Normal video ve Mix’te düğme video bilgi alanına yerleştirilir. Shorts’ta uygun boşluk yoksa gizlenir.
+- Kaynak ve belgeler v2.3 için hazırlandı. Cihaz ve derleme doğrulamaları bekliyor. Bildirilen aralıklı Android hatasının gerçek örnekte giderildiği henüz doğrulanmadı.
+
 ## v2.2
 
 ### Android

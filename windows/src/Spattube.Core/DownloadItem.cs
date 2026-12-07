@@ -9,6 +9,48 @@ public class DownloadItem : ObservableObject
 {
     public DownloadRequest Request { get; }
     public CancellationTokenSource Cts { get; } = new();
+    internal bool PauseRequested { get; private set; }
+    private TaskCompletionSource? resume;
+    private CancellationTokenSource? transfer;
+    private readonly object phaseLock = new();
+    private bool finishing;
+    internal Task ResumeGate => resume?.Task ?? Task.CompletedTask;
+
+    // Pause/resume and the queue run on the UI context. Only the engine phase callback runs off-thread.
+    internal void Pause()
+    {
+        if (!IsRunning || PauseRequested || Cts.IsCancellationRequested) return;
+        PauseRequested = true;
+        resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (phaseLock)
+        {
+            if (finishing) return;
+            transfer?.Cancel();
+        }
+        State = "Duraklatıldı";
+    }
+    internal void Resume()
+    {
+        if (!PauseRequested) return;
+        PauseRequested = false;
+        if (State == "Duraklatıldı") State = "Sırada";
+        resume?.TrySetResult();
+        resume = null;
+    }
+    internal CancellationTokenSource BeginTransfer()
+    {
+        lock (phaseLock)
+        {
+            finishing = false;
+            return transfer = CancellationTokenSource.CreateLinkedTokenSource(Cts.Token);
+        }
+    }
+    internal void Finishing() { lock (phaseLock) finishing = true; }
+    internal void EndTransfer()
+    {
+        lock (phaseLock) { transfer?.Dispose(); transfer = null; finishing = false; }
+    }
+
     internal Task Completion { get; set; } = Task.CompletedTask;
 
     private string _title = "";
@@ -44,7 +86,9 @@ public class DownloadItem : ObservableObject
     public ICommand CancelCommand { get; }
     public ICommand OpenFolderCommand { get; }
 
-    public string Title { get => _title; set => SetProperty(ref _title, value); }
+    internal int ListPosition { get; set; }
+    public string RowTitle => ListPosition > 0 ? $"{ListPosition}. {Title}" : Title;
+    public string Title { get => _title; set { if (SetProperty(ref _title, value)) OnPropertyChanged(nameof(RowTitle)); } }
     public double Progress { get => _progress; set { if (SetProperty(ref _progress, value)) OnPropertyChanged(nameof(StatusText)); } }
     public string FilePath { get => _filePath; set => SetProperty(ref _filePath, value); }
     public string State { get => _state; set { if (SetProperty(ref _state, value)) Refresh(); } }
@@ -52,7 +96,7 @@ public class DownloadItem : ObservableObject
     public string Eta { get => _eta; set { if (SetProperty(ref _eta, value)) Refresh(); } }
     public string Error { get => _error; set { if (SetProperty(ref _error, value)) Refresh(); } }
 
-    public bool IsRunning => State is "Sırada" or "İndiriliyor";
+    public bool IsRunning => State is "Sırada" or "İndiriliyor" or "Duraklatıldı";
     public bool IsDone => State == "Tamamlandı";
     public string StatusText => State switch
     {

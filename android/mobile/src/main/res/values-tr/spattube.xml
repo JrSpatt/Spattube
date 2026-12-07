@@ -118,4 +118,6 @@
     <string name="history_quick_action">Geçmişte hızlı işlem</string>
     <string name="internal_plugin_ffmpeg_preset">Dahili eklentiler için FFmpeg ön ayarı</string>
     <string name="preferred_format_size_audio">Tercih edilen ses dosyası boyutu</string>
+    <string name="sp_failed_item_missing">Bu indirme artık hata kuyruğunda değil.</string>
+    <string name="sp_no_failure_log">Bu deneme için ayrıntılı günlük kaydedilmedi.</string>
 </resources>
