@@ -1,5 +1,23 @@
 # Spattube değişiklikleri
 
+## v2.6
+
+### Android
+
+- Uygulama içi otomatik güncelleme eklendi: açılışta günde bir kez arka planda GitHub Releases denetlenir, yeni sürüm bulunduğunda sürüm notlu **İndir ve kur** penceresi açılır ve APK indirilerek sistem kurulum ekranı başlatılır (`REQUEST_INSTALL_PACKAGES`).
+- Ayarlar → Hakkında bölümüne manuel **Uygulama güncellemesini denetle** satırı eklendi.
+
+### Windows ve tarayıcı uzantısı
+
+- Uygulama içi otomatik güncelleme eklendi: açılışta günde bir kez GitHub Releases denetlenir ve Ayarlar’da **Uygulama güncellemesini denetle** düğmesi sunulur; yeni sürüm bulunduğunda kurulum paketi indirilip başlatılır.
+- Uygulama güncellendiğinde uzantı dosyaları otomatik yenilenir; tarayıcı uzantısı yeni sürümü bildirene kadar uygulamada kapatılabilir **Yenile** hatırlatma çubuğu gösterilir.
+- Dinamik Mix (`RD...`) oynatma listesi bağlantıları `/playlist?list=` biçimine çevrilmeden özgün izleme adresiyle korunarak liste açma hatası giderildi.
+
+### Genel ve depo
+
+- Belgeler ve arayüz metinleri genel video ve ses indirici (media downloader) diline düzenlendi.
+- Dahili geliştirme notları ve kullanılmayan eski `android/app/` klasörü depodan temizlendi.
+
 ## v2.5.1
 
 - Android **Kitaplık** ekranında sil düğmesi satırındaki `fillMaxWidth()` kaldırılarak başlık sütununun `0 dp` genişliğe sıkışması giderildi; indirilenlerin adı orta boyutta (en fazla 2 satır) görünür hâle getirildi.

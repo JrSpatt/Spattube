@@ -3,14 +3,14 @@
     <string name="spattube_invalid_link">Geçerli bir HTTP veya HTTPS bağlantısı paylaş.</string>
     <string name="bitrate">Bit Hızı</string>
     <string name="buffer_size">Arabellek boyutu</string>
-    <string name="data_fetching_extractor_youtube">Veri alma çıkartıcısı (YouTube)</string>
+    <string name="data_fetching_extractor_youtube">Veri alma çıkartıcısı</string>
     <string name="file_name_template">Dosya adı şablonu</string>
     <string name="force_keyframes">Kesmelerde anahtar kareleri zorla</string>
     <string name="format_source">Format kaynağı</string>
     <string name="hide_thumbnails">Küçük resimleri gizle</string>
     <string name="limit_rate">İndirme hızı sınırı</string>
     <string name="log_downloads">İndirilenler günlüğü</string>
-    <string name="other_youtube_extractor_args">Diğer YouTube çıkartıcı argümanları</string>
+    <string name="other_youtube_extractor_args">Ek çıkartıcı argümanları</string>
     <string name="prefer_container_over_codec_audio">Ses indirmeleri için kodek yerine kapsayıcı tercih edin</string>
     <string name="preferred_audio_codec">Tercih edilen ses kodeği</string>
     <string name="preferred_audio_language">Tercih edilen ses dili</string>
@@ -46,7 +46,7 @@
     <string name="sp2_invalid_link">Geçerli bir bağlantı yaz</string>
     <string name="sp2_keep">Vazgeç</string>
     <string name="sp2_library_empty">Henüz indirme yok</string>
-    <string name="sp2_link_placeholder">YouTube’da ara veya bağlantı yapıştır</string>
+    <string name="sp2_link_placeholder">Video ara veya bağlantı yapıştır</string>
     <string name="sp2_open">Aç</string>
     <string name="sp2_options_title">İndirme seçenekleri</string>
     <string name="sp2_paste">Yapıştır</string>
@@ -104,7 +104,7 @@
     <string name="sp_current">Zaten güncel</string>
     <string name="sp_more">İndirme tercihleri</string>
     <string name="sp_reset_hint">Geçmiş, indirilen dosyalar ve kayıtlı çerezler korunur.</string>
-    <string name="sp_search_empty">YouTube sonucu bulunamadı</string>
+    <string name="sp_search_empty">Video sonucu bulunamadı</string>
     <string name="sponsorblock_api_url">SponsorBlock API URL\'si</string>
     <string name="subtitle_languages">Altyazı dilleri</string>
     <string name="update_app">Güncellemeleri kontrol et</string>
@@ -120,4 +120,11 @@
     <string name="preferred_format_size_audio">Tercih edilen ses dosyası boyutu</string>
     <string name="sp_failed_item_missing">Bu indirme artık hata kuyruğunda değil.</string>
     <string name="sp_no_failure_log">Bu deneme için ayrıntılı günlük kaydedilmedi.</string>
+    <string name="sp_update_available">Yeni sürüm hazır (%1$s)</string>
+    <string name="sp_update_install">İndir ve kur</string>
+    <string name="sp_update_later">Daha sonra</string>
+    <string name="sp_update_downloading">Güncelleme indiriliyor…</string>
+    <string name="sp_update_permission">Spattube için yükleme iznini açıp tekrar İndir ve kur düğmesine bas.</string>
+    <string name="sp_update_no_apk">Bu sürümde APK dosyası bulunamadı.</string>
+    <string name="sp_check_app_update">Uygulama güncellemesini denetle</string>
 </resources>

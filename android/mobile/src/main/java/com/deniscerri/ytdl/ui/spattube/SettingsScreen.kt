@@ -55,13 +55,15 @@ import kotlinx.coroutines.withContext
 
 /** The settings that matter, in the new design. They read and write the same preference keys the engine already uses. */
 @Composable
-fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: () -> Unit, onAppUpdateFound: (com.deniscerri.ytdl.database.models.GithubRelease) -> Unit = {}) {
     val context = LocalContext.current
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     var updateMessage by remember { mutableStateOf<String?>(null) }
     var updating by remember { mutableStateOf(false) }
+    var appUpdateMessage by remember { mutableStateOf<String?>(null) }
+    var checkingAppUpdate by remember { mutableStateOf(false) }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
 
     val runningText = stringResource(R.string.sp2_update_running)
@@ -206,6 +208,30 @@ fun SettingsScreen(themeMode: String, onThemeChange: (String) -> Unit, onBack: (
             }
             Section(stringResource(R.string.sp2_sec_about)) {
                 SettingRow("Spattube", stringResource(R.string.sp2_about_version, version))
+                RowDivider()
+                SettingRow(
+                    stringResource(R.string.sp_check_app_update),
+                    appUpdateMessage ?: if (checkingAppUpdate) runningText else null,
+                    onClick = if (checkingAppUpdate) null else ({
+                        checkingAppUpdate = true
+                        appUpdateMessage = runningText
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) {
+                                runCatching { UpdateUtil(context).tryGetNewVersion() }.getOrElse { Result.failure(it) }
+                            }
+                            checkingAppUpdate = false
+                            val release = res.getOrNull()
+                            if (release != null) {
+                                appUpdateMessage = release.tag_name
+                                onAppUpdateFound(release)
+                            } else {
+                                val msg = res.exceptionOrNull()?.message.orEmpty()
+                                appUpdateMessage = if (msg == context.getString(R.string.you_are_in_latest_version)) currentText
+                                else msg.ifBlank { failedText }
+                            }
+                        }
+                    })
+                )
                 RowDivider()
                 SettingRow(stringResource(R.string.sp2_about_credit), "github.com/deniscerri/ytdlnis", onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/deniscerri/ytdlnis")))

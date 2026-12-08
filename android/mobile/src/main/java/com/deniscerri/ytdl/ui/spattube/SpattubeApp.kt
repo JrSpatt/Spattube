@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -51,6 +52,22 @@ fun SpattubeApp(
     val pager = rememberPagerState(initialPage = startPage) { 3 }
     val scope = rememberCoroutineScope()
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<com.deniscerri.ytdl.database.models.GithubRelease?>(null) }
+
+    LaunchedEffect(Unit) {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+        if (!prefs.getBoolean("update_app", true)) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val last = prefs.getLong("sp_last_app_update_check", 0L)
+        if (now - last < 24L * 60 * 60 * 1000) return@LaunchedEffect
+        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.deniscerri.ytdl.util.UpdateUtil(activity).tryGetNewVersion().getOrNull() }.getOrNull()
+        }
+        prefs.edit().putLong("sp_last_app_update_check", now).apply()
+        if (found != null && found.assets.any { it.name.endsWith(".apk", ignoreCase = true) }) {
+            availableUpdate = found
+        }
+    }
     val runningCount by downloads.activePausedDownloadsCount.collectAsState(initial = 0)
     val waitingCount by downloads.queuedDownloadsCount.collectAsState(initial = 0)
 
@@ -125,8 +142,12 @@ fun SpattubeApp(
             SettingsScreen(
                 themeMode = activity.themeMode,
                 onThemeChange = { activity.changeTheme(it) },
-                onBack = { showSettings = false }
+                onBack = { showSettings = false },
+                onAppUpdateFound = { availableUpdate = it }
             )
+        }
+        availableUpdate?.let { rel ->
+            AppUpdateDialog(release = rel, onDismiss = { availableUpdate = null })
         }
     }
     }

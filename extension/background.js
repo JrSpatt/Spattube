@@ -116,13 +116,13 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (records) for (const [key, record] of records) if (record.at < cutoff) records.delete(key);
     respond([...(records?.values() || [])].reverse());
   } else if (msg?.type === "settings") {
-    askHost({type:"settings"}).then(result => respond({corner:result?.corner || "top-right", showButton:result?.showButton !== false}));
+    askHost({type:"settings", extVersion:chrome.runtime.getManifest().version}).then(result => respond({corner:result?.corner || "top-right", showButton:result?.showButton !== false}));
     return true;
   } else if (msg?.type === "download") {
     const url = http(msg.url);
     if (!url) respond({ok:false});
     else {
-      askHost({url}).then(result => respond({ok:!!result?.ok}));
+      askHost({url, extVersion:chrome.runtime.getManifest().version}).then(result => respond({ok:!!result?.ok}));
       return true;
     }
   }

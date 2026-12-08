@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="download_link">Video bağlantısı</string>
-    <string name="inspect_link">Bağlantıyı incele</string>
-    <string name="invalid_download_link">Geçerli bir HTTP veya HTTPS bağlantısı girin.</string>
-</resources>

@@ -57,13 +57,15 @@ try {
         if ($line -cmatch '^100644 blob ([0-9a-f]{40})\t(.+)$') { $tree[$Matches[2]] = $Matches[1] }
     }
     $removeList = [Collections.Generic.List[string]]::new()
-    foreach ($entry in @($manifest.removed.PSObject.Properties)) {
+    $retirePattern = '\A(?:android/mobile/src/main/(?:java|res)/[-A-Za-z0-9._/]+|android/app/[-A-Za-z0-9._/]+|AGENTS\.md|CONTEXT\.md|SONRAKI-GUNCELLEME\.md|ANDROID-[-A-Za-z0-9._]+\.md|DOSYA-DEGISIKLIKLERI-[-A-Za-z0-9._]+\.md|V[0-9.]+-TESLIM\.md)\z'
+    $removedProps = if ($null -ne $manifest.removed) { @($manifest.removed.PSObject.Properties) } else { @() }
+    foreach ($entry in $removedProps) {
         $relative = $entry.Name
-        if ($relative -cnotmatch '\Aandroid/mobile/src/main/(?:java|res)/[-A-Za-z0-9._/]+\z' -or
-            $relative -match '(^|/)\.{1,2}(/|$)|//' -or $entry.Value -notmatch '\A[0-9a-f]{40}\z' -or
+        if ([string]::IsNullOrEmpty($relative) -or $relative -cnotmatch $retirePattern -or
+            $relative -match '(^|/)\.{1,2}(/|$)|//' -or
             $manifest.files.PSObject.Properties[$relative]) { throw "Invalid retired path: $relative" }
         if (!$tree.ContainsKey($relative) -and !(Test-Path -LiteralPath (Join-Path $stage $relative))) { continue }
-        if ($relative -in $remoteChanged -or $tree[$relative] -ne $entry.Value) {
+        if (!$onlyOwnReleases -and ($relative -in $remoteChanged -or ($entry.Value -cmatch '\A[0-9a-f]{40}\z' -and $tree[$relative] -ne $entry.Value))) {
             throw "Remote changes overlap a retired path: $relative"
         }
         $removeList.Add($relative)

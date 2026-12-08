@@ -51,7 +51,11 @@ public partial class App : Application
     {
         if (Directory.Exists(ExtensionInstaller.InstallDirectory))
         {
-            try { ExtensionInstaller.Install(); }
+            try
+            {
+                ExtensionInstaller.Install();
+                Dispatcher.UIThread.Post(() => Main.RefreshExtensionNotice());
+            }
             catch (Exception ex) { Dispatcher.UIThread.Post(() => Main.ReportStatus("Uzantı güncellenemedi. " + ex.Message)); }
         }
         using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
@@ -64,6 +68,14 @@ public partial class App : Application
                     await Tools.EnsureAsync(ct);
                     if (Settings.AutoUpdate && DateTime.Now - Settings.LastUpdate >= TimeSpan.FromDays(1))
                         await Yt.UpdateAsync(ct);
+                    if (DateTime.Now - Settings.LastAppUpdateCheck >= TimeSpan.FromDays(1))
+                    {
+                        var appRelease = await AppUpdater.CheckAsync(ct);
+                        Settings.LastAppUpdateCheck = DateTime.Now;
+                        try { Settings.Save(); } catch { }
+                        if (appRelease != null)
+                            Dispatcher.UIThread.Post(() => Main.ShowAppUpdate(appRelease));
+                    }
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {

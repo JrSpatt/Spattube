@@ -123,7 +123,9 @@ public class YtDlpClient(ToolManager tools, AppSettings settings)
         var host = uri.IdnHost;
         if (!(host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) || host == "youtu.be")) return null;
         var list = System.Web.HttpUtility.ParseQueryString(uri.Query)["list"];
-        return string.IsNullOrWhiteSpace(list) ? null : "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
+        if (string.IsNullOrWhiteSpace(list)) return null;
+        if (list.StartsWith("RD", StringComparison.OrdinalIgnoreCase)) return url;
+        return "https://www.youtube.com/playlist?list=" + Uri.EscapeDataString(list);
     }
 
     public async Task<(string Title, List<PlaylistEntry> Entries)> GetPlaylistAsync(string url, CancellationToken ct)

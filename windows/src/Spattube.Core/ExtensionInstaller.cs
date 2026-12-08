@@ -8,6 +8,18 @@ public static class ExtensionInstaller
 {
     private static readonly object Gate = new();
     public static string InstallDirectory => Path.Combine(Constants.DataDir, "extension");
+    public static bool IsInstalled => File.Exists(Path.Combine(InstallDirectory, "manifest.json"));
+    public static string? BundledVersion()
+    {
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "extension", "manifest.json");
+            if (!File.Exists(path)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            return doc.RootElement.TryGetProperty("version", out var v) ? v.GetString() : null;
+        }
+        catch { return null; }
+    }
 
     public static void Install()
     {

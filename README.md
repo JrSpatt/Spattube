@@ -6,7 +6,7 @@
 
 ## English
 
-Spattube downloads videos and audio with yt-dlp on Windows and Android. Video can be saved as MP4, MKV or WebM at the resolution you choose. Audio can be saved as MP3, M4A or Opus. A browser extension sends the video you are watching to the Windows app.
+Spattube is a cross-platform video and audio downloader powered by yt-dlp for Windows and Android. Video can be saved as MP4, MKV or WebM at the resolution you choose. Audio can be saved as MP3, M4A or Opus. A browser extension sends the video you are watching to the Windows app.
 
 ### Contents
 
@@ -29,7 +29,7 @@ Spattube downloads videos and audio with yt-dlp on Windows and Android. Video ca
 4. The default folder is `%USERPROFILE%\Downloads\Spattube`. You can change it in Settings with the folder picker.
 5. Closing the main window exits the app and saves unfinished downloads so they resume on the next launch. Use the minimize button to keep them running in the background.
 
-While the real list of qualities is still loading, the panel already shows the video thumbnail, the title and the channel (for YouTube links). If you have downloaded before, the button reads **Son seçimle indir** (Download with last choice). It starts the download with your last format and uses your last height as the upper limit.
+While the real list of qualities is still loading, the panel already shows the video thumbnail, title, and channel for supported links. If you have downloaded before, the button reads **Son seçimle indir** (Download with last choice). It starts the download with your last format and uses your last height as the upper limit.
 
 ### Playlists
 
@@ -58,7 +58,7 @@ The group header shows the total completed. Each active video has its own row wi
 
 ### Speed and the timing log
 
-A download has three parts: starting yt-dlp, working out the video on YouTube (the resolve) and moving the data. Spattube shortens the first two:
+A download has three parts: starting yt-dlp, resolving media metadata from the source site, and transferring the data. Spattube shortens the first two:
 
 - The options panel resolves the video once. The download reuses that result when it starts within three minutes, so yt-dlp does not repeat the same work. If the saved result no longer works, the download starts again from the link on its own.
 - yt-dlp runs as the unpacked build, which starts much faster than the single-file build. It cannot update itself, so Spattube does it: it downloads the new version, checks its SHA-256 against the checksum file of the release, runs it once, and only then switches to it. The old version is removed at the next start.
@@ -73,16 +73,16 @@ When a stream is detected through partial responses, choose the page download op
 
 1. In the Windows app open **Settings → Tarayıcı uzantısı**, pick the browser and press **Uzantıyı kur** (Install the extension).
 2. In Chrome, Edge or Brave, copy the extensions address from the guide, open it in a new tab, turn on **Developer mode**, press **Load unpacked** and paste the extension folder path from the guide. In Firefox, pick the Mozilla-signed XPI file on the **Add-ons** page.
-3. On YouTube, **İndir** appears outside the selected corner of the player. On Shorts it uses free space outside the player. If space is insufficient, use the extension menu. Select **×** to hide the button for the current video.
+3. On supported video pages, **İndir** appears outside the selected corner of the player, using free space around compact/vertical players. If space is insufficient, use the extension menu. Select **×** to hide the button for the current video.
 4. With the button off you can still download: click the Spattube icon in the browser toolbar and press **Bu sekmedeki videoyu indir** (Download the video in this tab). The same list shows other media found on the page. The right-click menu **Spattube ile indir** works on pages and links too.
 
-After the Windows app updates, the installed extension is refreshed in the same folder. Press **Reload** on the browser's extensions page. The extension ID is fixed as `oggngalfghgneejcannaiclbcmlcjach` and the Native Messaging name is `com.spattube.host`. Extra network detection for YouTube and Google Video is optional and asks for permission first. After you change the button settings in the Windows app, the page applies them within a few seconds or when you return to the tab.
+After the Windows app updates, the installed extension is refreshed in the same folder. Press **Reload** on the browser's extensions page. The extension ID is fixed as `oggngalfghgneejcannaiclbcmlcjach` and the Native Messaging name is `com.spattube.host`. Extra network media detection is optional and asks for browser permission first. After you change the button settings in the Windows app, the page applies them within a few seconds or when you return to the tab.
 
 ### Android app
 
 In a download failure notification, open **Logs** for the failed stage and recorded details, or **Configure download** to choose a format and requeue the same failed item. Detailed logging must have been enabled before the attempt to show the full recorded output.
 
-Android 10 or newer on 64-bit ARM (ARM64) devices. Open **Download** to paste a link or enter a YouTube search. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
+Android 10 or newer on 64-bit ARM (ARM64) devices. Open **Download** to paste a media link or enter a video search query. Tap a result to choose video or audio, the quality and the output format. A video resolution is an upper limit. If the source has no eligible stream, the request can fail. Fixed audio choices target 64, 128 or 192 kbps and can require encoding. Choose Best to avoid requesting a fixed bitrate.
 
 **Queue** shows active, waiting, failed and cancelled downloads. **Library** opens, shares or removes downloaded files. The compact bottom bar follows the horizontal swipe. The gear opens settings. Additional download preferences and developer controls are collapsed. System, light, dark and high contrast themes are available. Audio and video share the Downloads/Spattube folder. Resetting Spattube preferences does not erase media or history.
 
@@ -95,11 +95,11 @@ Extract the full ZIP into an empty folder and run **deploy.cmd** with no argumen
 Extract the source ZIP and open CMD in the folder. You need Git for Windows and write access to the repository.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1.1.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1.1.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.6.1.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.6.1.1"
 ~~~
 
-The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.5.1.1.1` becomes `2.5.1`). Choose a tag that is not used yet.
+The first command checks the source summary, file hashes and remote conflicts. The second sends the changes and the version tag to `main` in one Git operation. The tag starts GitHub Actions. When the Android APK, the Windows x64 ZIP, the Windows installer and the browser ZIPs are ready, the release appears under **Releases**. The version number inside the apps and the extension comes from the tag (`v2.6.1.1` becomes `2.6`). Choose a tag that is not used yet.
 
 The ZIP also contains `deploy.cmd`. It runs the dry run, asks you to confirm and then sends the release.
 
@@ -113,9 +113,9 @@ Android uses the ID `com.spatt.spattube`. APK signing needs the secrets `KEYSTOR
 ### Troubleshooting
 
 - **The extension cannot reach the app.** Press **Uzantıyı kur** again in Settings, then reload the extension. Keep `Spattube.NativeHost.exe` next to `Spattube.exe`.
-- **A download starts slowly.** Look at the timing log. A high `resolve` or `extract` time is YouTube work done by yt-dlp. A high time before the first line points to starting the tools.
+- **A download starts slowly.** Look at the timing log. A high `resolve` or `extract` time is remote extraction work done by yt-dlp. A high time before the first line points to starting the tools.
 - **A quality was not what you picked.** Turn off “reuse the resolve” in Settings and try again. Send the timing log lines if it still happens.
-- **A download fails after a YouTube change.** Press **Motoru şimdi güncelle** (Update the engine now).
+- **A download fails after a site change.** Press **Motoru şimdi güncelle** (Update the engine now).
 
 ### Repository layout
 
@@ -134,7 +134,7 @@ The Android app is based on [YTDLnis](https://github.com/deniscerri/ytdlnis) and
 
 ## Türkçe
 
-Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçtiğin çözünürlükte MP4, MKV veya WebM olarak kaydedebilirsin. Ses MP3, M4A veya Opus olarak kaydedilir. Tarayıcı uzantısı izlediğin videoyu Windows uygulamasına gönderir.
+Spattube, Windows ve Android için yt-dlp tabanlı, çok platformlu bir video ve ses indiricisidir. Videoyu seçtiğin çözünürlükte MP4, MKV veya WebM olarak kaydedebilirsin. Ses MP3, M4A veya Opus olarak kaydedilir. Tarayıcı uzantısı izlediğin videoyu Windows uygulamasına gönderir.
 
 ### İçindekiler
 
@@ -157,7 +157,7 @@ Spattube, Windows ve Android’de yt-dlp ile video ve ses indirir. Videoyu seçt
 4. Varsayılan klasör `%USERPROFILE%\Downloads\Spattube`. Ayarlar’daki klasör seçiciyle değiştirebilirsin.
 5. Ana penceredeki kapat düğmesi uygulamadan çıkar ve yarım kalan indirmeleri bir sonraki açılışta devam etmek üzere kaydeder. İndirmelerin arka planda sürmesi için küçült düğmesini kullan.
 
-Gerçek kalite listesi yüklenirken panel YouTube bağlantılarında küçük resmi, başlığı ve kanal adını hemen gösterir. Daha önce indirme yaptıysan düğme **Son seçimle indir** olur. Bu düğme son biçimini kullanır ve son yüksekliği üst sınır sayar.
+Gerçek kalite listesi yüklenirken panel desteklenen bağlantılarda küçük resmi, başlığı ve kanal adını hemen gösterir. Daha önce indirme yaptıysan düğme **Son seçimle indir** olur. Bu düğme son biçimini kullanır ve son yüksekliği üst sınır sayar.
 
 ### Oynatma listeleri
 
@@ -186,7 +186,7 @@ Grup başlığı tamamlanan sayıyı gösterir. Paralel inen her videonun seçim
 
 ### Hız ve tanılama günlüğü
 
-Bir indirme üç parçadan oluşur: yt-dlp’yi başlatmak, videoyu YouTube’da çözümlemek ve veriyi taşımak. Spattube ilk ikisini kısaltır:
+Bir indirme üç parçadan oluşur: yt-dlp’yi başlatmak, kaynak siteden medya bilgisini çözümlemek ve veriyi aktarmak. Spattube ilk ikisini kısaltır:
 
 - Seçenek paneli videoyu bir kez çözümler. İndirme üç dakika içinde başlarsa bu sonucu kullanır, yani yt-dlp aynı işi tekrar yapmaz. Kaydedilen sonuç artık çalışmazsa indirme kendiliğinden bağlantıdan yeniden başlar.
 - yt-dlp paketlenmemiş sürümüyle çalışır ve tek dosyalı sürümden çok daha hızlı başlar. Kendini güncelleyemediği için güncellemeyi Spattube yapar: yeni sürümü indirir, sürümün sağlama dosyasındaki SHA-256 ile karşılaştırır, bir kez çalıştırıp dener ve ancak ondan sonra ona geçer. Eski sürüm sonraki açılışta silinir.
@@ -201,16 +201,16 @@ Kısmi medya yanıtı algılandığında sayfadan indir seçeneğini kullan. Ekl
 
 1. Windows uygulamasında **Ayarlar → Tarayıcı uzantısı** bölümünden tarayıcıyı seç ve **Uzantıyı kur** düğmesine bas.
 2. Chrome, Edge veya Brave’de rehberdeki uzantılar adresini kopyalayıp yeni sekmede aç, **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** düğmesine bas ve rehberdeki uzantı klasörünün yolunu yapıştır. Firefox’ta **Eklentiler** sayfasından Mozilla imzalı XPI dosyasını seç.
-3. YouTube’da **İndir** düğmesi oynatıcının seçilen köşesinin dışında görünür. Shorts’ta oynatıcının dışında boş alan aranır. Yer yoksa uzantı menüsünü kullan. **×** düğmeyi o video için gizler.
+3. Desteklenen video sayfalarında **İndir** düğmesi oynatıcının seçilen köşesinin dışında, dikey oynatıcılarda ise çevredeki boş alanda görünür. Yer yoksa uzantı menüsünü kullan. **×** düğmeyi o video için gizler.
 4. Düğme kapalıyken de indirebilirsin: tarayıcı araç çubuğundaki Spattube simgesine tıkla ve **Bu sekmedeki videoyu indir** düğmesine bas. Aynı listede sayfada bulunan diğer medya da görünür. Sağ tık menüsündeki **Spattube ile indir** sayfalarda ve bağlantılarda da çalışır.
 
-Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Tarayıcının uzantılar sayfasında **Yenile**’ye bas. Uzantı kimliği `oggngalfghgneejcannaiclbcmlcjach`, Native Messaging adı `com.spattube.host` olarak sabittir. YouTube ve Google Video için ek ağ algılaması isteğe bağlıdır ve önce izin ister. Düğme ayarlarını Windows uygulamasında değiştirince sayfa bunu birkaç saniye içinde veya sekmeye döndüğünde uygular.
+Windows uygulaması güncellenince yüklü uzantı aynı klasörde yenilenir. Tarayıcının uzantılar sayfasında **Yenile**’ye bas. Uzantı kimliği `oggngalfghgneejcannaiclbcmlcjach`, Native Messaging adı `com.spattube.host` olarak sabittir. Ek ağ medya algılaması isteğe bağlıdır ve önce tarayıcı izni ister. Düğme ayarlarını Windows uygulamasında değiştirince sayfa bunu birkaç saniye içinde veya sekmeye döndüğünde uygular.
 
 ### Android uygulaması
 
 Hata bildirimindeki **Günlükler** ilgili aşamayı ve varsa kaydı gösterir. **İndirmeyi ayarla** ile biçimi seçip aynı hatalı işi tekrar sıraya alabilirsin. Ayrıntılı çıktı için günlük kaydı denemeden önce açılmış olmalı.
 
-64-bit ARM (ARM64) cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir bağlantı yapıştır veya YouTube’da aramak için video adını yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
+64-bit ARM (ARM64) cihazlarda Android 10 ve üzeri desteklenir. **İndir** sekmesine bir medya bağlantısı yapıştır veya video aramak için başlık yaz. Sonuca dokunduğunda tür, kalite ve biçim seçilir. Video çözünürlüğü üst sınırdır. Uygun akış yoksa indirme hata verebilir. 64, 128 ve 192 kbps ses seçenekleri hedef bit hızıdır ve kodlama gerektirebilir. En iyi seçeneği sabit bir bit hızı dayatmaz.
 
 **Kuyruk** çalışan, bekleyen, hatalı ve iptal edilen indirmeleri gösterir. **Kitaplık** ile dosyaları açabilir, paylaşabilir ve silebilirsin. Alt çubuk yatay kaydırmayı izler. Dişli simgesi ayarları açar. Ek indirme tercihleri ve geliştirici seçenekleri başlangıçta kapalı bölümlerdedir. Tema seçenekleri Sistem, Açık, Koyu ve Yüksek kontrasttır. Ses ve video aynı İndirilenler/Spattube klasörüne kaydedilir. Tercihleri sıfırlamak geçmişi veya dosyaları silmez.
 
@@ -223,11 +223,11 @@ ZIP’in tamamını boş bir klasöre çıkarıp **deploy.cmd** dosyasını para
 Kaynak ZIP’ini çıkar ve klasörde CMD aç. Git for Windows ve depoya yazma yetkisi gerekir.
 
 ~~~cmd
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1.1.1" --dry-run
-deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.5.1.1.1"
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.6.1.1" --dry-run
+deploy.cmd "https://github.com/JrSpatt/Spattube.git" "v2.6.1.1"
 ~~~
 
-İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.5.1.1.1` → `2.5.1`). Daha önce kullanılmamış bir etiket seç.
+İlk komut kaynak özetini, dosya hashlerini ve uzak çakışmaları denetler. İkinci komut değişiklikleri ve sürüm etiketini tek Git işlemiyle `main` dalına gönderir. Etiket GitHub Actions’ı başlatır. Android APK, Windows x64 ZIP, Windows kurulum EXE’si ve tarayıcı ZIP’leri hazır olunca yayın **Releases** altında görünür. Uygulamaların ve uzantının içindeki sürüm numarası etiketten gelir (`v2.6.1.1` → `2.6`). Daha önce kullanılmamış bir etiket seç.
 
 ZIP içinde `deploy.cmd` de var. Kuru denemeyi yapar, onay ister ve sonra yayını gönderir.
 
@@ -241,9 +241,9 @@ Android `com.spatt.spattube` kimliğiyle dağıtılır. APK imzası için `KEYST
 ### Sorun giderme
 
 - **Uzantı uygulamaya ulaşamıyor.** Ayarlar’da **Uzantıyı kur** düğmesine tekrar bas, sonra uzantıyı yenile. `Spattube.NativeHost.exe` dosyası `Spattube.exe` ile aynı klasörde kalmalı.
-- **İndirme yavaş başlıyor.** Tanılama günlüğüne bak. Yüksek `resolve` veya `extract` süresi, yt-dlp’nin YouTube’da yaptığı iştir. İlk satırdan önce geçen uzun süre araçların başlatılmasına işaret eder.
+- **İndirme yavaş başlıyor.** Tanılama günlüğüne bak. Yüksek `resolve` veya `extract` süresi, yt-dlp’nin kaynak sitede yaptığı çözümleme işidir. İlk satırdan önce geçen uzun süre araçların başlatılmasına işaret eder.
 - **Seçtiğim kalite gelmedi.** Ayarlar’da “çözümlemeyi yeniden kullan” seçeneğini kapatıp tekrar dene. Yine olursa tanılama satırlarını paylaş.
-- **YouTube değişince indirme hata veriyor.** **Motoru şimdi güncelle** düğmesine bas.
+- **Kaynak site değişince indirme hata veriyor.** **Motoru şimdi güncelle** düğmesine bas.
 
 ### Depo yapısı
 

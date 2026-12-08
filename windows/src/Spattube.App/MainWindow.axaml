@@ -33,6 +33,21 @@
 
     <TabItem Header="İndirmeler">
       <DockPanel Margin="0,10,0,0">
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+          <Border Name="UpdateBanner" IsVisible="False" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="12,8" CornerRadius="8">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Name="UpdateBannerText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" Name="BtnInstallAppUpdate" Content="İndir ve kur" Click="InstallAppUpdate_Click" Classes="accent" Margin="10,0,0,0"/>
+              <Button Grid.Column="2" Content="Daha sonra" Click="DismissAppUpdate_Click" Margin="6,0,0,0"/>
+            </Grid>
+          </Border>
+          <Border Name="ExtensionBanner" IsVisible="False" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="12,8" CornerRadius="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Name="ExtensionBannerText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" Content="Tamam" Click="DismissExtensionNotice_Click" Margin="10,0,0,0"/>
+            </Grid>
+          </Border>
+        </StackPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="18" CornerRadius="8" Margin="0,0,0,16">
           <StackPanel Spacing="12"><TextBlock Text="Yeni indirme" FontSize="16" FontWeight="SemiBold"/>
           <Grid ColumnDefinitions="*,Auto">
@@ -107,7 +122,10 @@
 
           <Separator />
           <TextBlock Name="VerText" Text="Motor sürümü: …" />
-          <Button Name="BtnUpdate" Content="Motoru şimdi güncelle" Click="Update_Click" HorizontalAlignment="Left" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="BtnUpdate" Content="Motoru şimdi güncelle" Click="Update_Click" />
+            <Button Name="BtnAppUpdate" Content="Uygulama güncellemesini denetle" Click="CheckAppUpdate_Click" />
+          </StackPanel>
           <Expander Header="Tanılama (aşama süreleri)">
             <StackPanel Spacing="8">
               <Button Content="Yenile" Click="RefreshDiagnostics" HorizontalAlignment="Left"/>

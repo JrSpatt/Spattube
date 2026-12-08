@@ -3,4 +3,11 @@
     <string name="spattube_invalid_link">Share a valid HTTP or HTTPS link.</string>
     <string name="sp_failed_item_missing">This download is no longer in the failed queue.</string>
     <string name="sp_no_failure_log">No detailed log was recorded for this attempt.</string>
+    <string name="sp_update_available">Update available (%1$s)</string>
+    <string name="sp_update_install">Download &amp; install</string>
+    <string name="sp_update_later">Later</string>
+    <string name="sp_update_downloading">Downloading update…</string>
+    <string name="sp_update_permission">Allow installing updates from Spattube, then tap Download &amp; install again.</string>
+    <string name="sp_update_no_apk">No APK file was found in this release.</string>
+    <string name="sp_check_app_update">Check for app updates</string>
 </resources>

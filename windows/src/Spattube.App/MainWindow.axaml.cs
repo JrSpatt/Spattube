@@ -10,6 +10,7 @@ namespace Spattube.UI;
 public partial class MainWindow : Window
 {
     private bool _loading;
+    private AppRelease? _pendingRelease;
     public MainWindow()
     {
         InitializeComponent();
@@ -38,7 +39,8 @@ public partial class MainWindow : Window
             catch (Exception ex) { Footer.Text = ex.Message; }
         };
         App.Tools.Status += s => Dispatcher.UIThread.Post(() => Footer.Text = s);
-        Opened += async (_, _) => await RefreshVersion();
+        Opened += async (_, _) => { RefreshExtensionNotice(); await RefreshVersion(); };
+        Activated += (_, _) => RefreshExtensionNotice();
         Closing += (_, e) =>
         {
             if (!App.Exiting) { e.Cancel = true; Dispatcher.UIThread.Post(App.ExitApp); }
@@ -46,6 +48,77 @@ public partial class MainWindow : Window
     }
 
     internal void ReportStatus(string message) => Footer.Text = message;
+
+    internal void ShowAppUpdate(AppRelease release)
+    {
+        _pendingRelease = release;
+        UpdateBannerText.Text = $"Yeni Spattube sürümü hazır ({release.Tag}).";
+        UpdateBanner.IsVisible = true;
+    }
+
+    internal void RefreshExtensionNotice()
+    {
+        var bundled = ExtensionInstaller.BundledVersion();
+        if (!ExtensionInstaller.IsInstalled || string.IsNullOrWhiteSpace(bundled))
+        {
+            ExtensionBanner.IsVisible = false;
+            return;
+        }
+        var latest = AppSettings.Load();
+        if (!string.IsNullOrWhiteSpace(latest.LastExtensionVersion))
+            App.Settings.LastExtensionVersion = latest.LastExtensionVersion;
+        var seen = App.Settings.LastExtensionVersion;
+        var dismissed = App.Settings.DismissedExtensionNoticeVersion;
+        var needsReload = (string.IsNullOrWhiteSpace(seen) || AppUpdater.CompareVersions(bundled, seen) > 0)
+            && !string.Equals(dismissed, bundled, StringComparison.Ordinal);
+        ExtensionBannerText.Text = $"Tarayıcı uzantısı v{bundled} sürümüne güncellendi. Tarayıcının Uzantılar sayfasında Yenile düğmesine bas.";
+        ExtensionBanner.IsVisible = needsReload;
+    }
+
+    private void DismissExtensionNotice_Click(object? sender, RoutedEventArgs e)
+    {
+        ExtensionBanner.IsVisible = false;
+        if (ExtensionInstaller.BundledVersion() is { Length: > 0 } v)
+        {
+            App.Settings.DismissedExtensionNoticeVersion = v;
+            try { App.Settings.Save(); } catch { }
+        }
+    }
+
+    private void DismissAppUpdate_Click(object? sender, RoutedEventArgs e) => UpdateBanner.IsVisible = false;
+
+    private async void InstallAppUpdate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_pendingRelease is not { } release) return;
+        BtnInstallAppUpdate.IsEnabled = false;
+        try
+        {
+            await AppUpdater.DownloadAndLaunchAsync(release, msg => Avalonia.Threading.Dispatcher.UIThread.Post(() => Footer.Text = msg));
+            UpdateBanner.IsVisible = false;
+        }
+        catch (Exception ex) { Footer.Text = "Güncelleme indirilemedi: " + ex.Message; }
+        finally { BtnInstallAppUpdate.IsEnabled = true; }
+    }
+
+    private async void CheckAppUpdate_Click(object? sender, RoutedEventArgs e)
+    {
+        BtnAppUpdate.IsEnabled = false;
+        StatusText.Text = "Uygulama güncellemeleri denetleniyor…";
+        try
+        {
+            var release = await AppUpdater.CheckAsync();
+            App.Settings.LastAppUpdateCheck = DateTime.Now;
+            try { App.Settings.Save(); } catch { }
+            if (release != null)
+            {
+                ShowAppUpdate(release);
+                StatusText.Text = $"Yeni sürüm hazır: {release.Tag} (İndirmeler sekmesinden kurabilirsin).";
+            }
+            else StatusText.Text = $"Spattube güncel (v{AppUpdater.CurrentVersion}).";
+        }
+        catch (Exception ex) { StatusText.Text = "Güncelleme denetlenemedi: " + ex.Message; }
+        finally { BtnAppUpdate.IsEnabled = true; }
+    }
 
     private void LoadSettings()
     {

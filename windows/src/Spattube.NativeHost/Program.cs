@@ -22,6 +22,19 @@ while (true)
     try
     {
         using var doc = JsonDocument.Parse(buf);
+        if (doc.RootElement.TryGetProperty("extVersion", out var extVerEl) && extVerEl.GetString() is { Length: > 0 } extVer)
+        {
+            try
+            {
+                var current = AppSettings.Load();
+                if (!string.Equals(current.LastExtensionVersion, extVer, StringComparison.Ordinal))
+                {
+                    current.LastExtensionVersion = extVer;
+                    current.Save();
+                }
+            }
+            catch { }
+        }
         if (doc.RootElement.TryGetProperty("type", out var type) && type.GetString() == "settings")
         {
             var loaded = AppSettings.Load();

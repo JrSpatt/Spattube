@@ -10,6 +10,9 @@ public class AppSettings
     public bool UseAria2 { get; set; } = true;
     public bool AutoUpdate { get; set; } = true;
     public DateTime LastUpdate { get; set; } = DateTime.MinValue;
+    public DateTime LastAppUpdateCheck { get; set; } = DateTime.MinValue;
+    public string LastExtensionVersion { get; set; } = "";
+    public string DismissedExtensionNoticeVersion { get; set; } = "";
 
     // Mini pencere hafızası
     public int BrowserIndex { get; set; }
